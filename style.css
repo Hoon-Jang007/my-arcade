@@ -145,7 +145,13 @@ footer { border-top: 1px solid var(--line); padding: 24px 0; color: #5f6482; fon
   .tags, .cta { justify-content: center; }
   .grid { grid-template-columns: 1fr; }
   form { grid-template-columns: 1fr; }
-  nav a { padding: 6px 8px; font-size: .88rem; }
+  nav a { padding: 6px 8px; font-size: .88rem; white-space: nowrap; }
+}
+@media (max-width: 480px) {
+  header.nav .wrap { padding: 0 14px; }
+  .logo { font-size: 1rem; }
+  nav ul { gap: 0; }
+  nav a { padding: 6px 6px; font-size: .82rem; }
 }
 @media (prefers-reduced-motion: reduce) {
   * { animation: none !important; transition: none !important; }
