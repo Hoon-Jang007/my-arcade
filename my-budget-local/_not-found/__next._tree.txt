@@ -1,0 +1,4 @@
+:HL["/my-arcade/my-budget-local/_next/static/chunks/06x3vcdw4q7l-.css","style"]
+2:[["children",{"s":"__PAGE__","h":160}]]
+1:[["children",{"s":"/_not-found","h":96,"c":"$Q2"}]]
+0:{"b":"213haspM6x5CxGzdolinv","t":{"t":{"s":"","h":80,"c":"$Q1"}}}

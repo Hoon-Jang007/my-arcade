@@ -16,6 +16,7 @@
 | 우리 집 3D 투어 | 3D 월드 | [`3D_RPG/home-3d.html`](3D_RPG/home-3d.html) | 거실·주방·안방·작은방·욕실을 가구까지 배치한 3D 아파트 모형 |
 | 우리 집 3D (1단계) | 3D 월드 | [`3D_RPG/world.html`](3D_RPG/world.html) | 위 투어의 기본 구조판: 바닥·벽·창문·문·조명만 있는 버전 |
 | 클라우드 가계부 | 웹 앱 | [`my-budget/`](https://hoon-jang007.github.io/my-arcade/my-budget/) | 수입·지출을 Supabase 클라우드 DB에 저장하는 휴대폰용 가계부 (체험판) |
+| 나의 가계부 (SQLite) | 웹 앱 | [`my-budget-local/`](https://hoon-jang007.github.io/my-arcade/my-budget-local/) | 내 PC의 SQLite 파일에 저장하는 개인 가계부. 온라인 체험판은 브라우저에 저장 |
 | HPM 캐비닛 IO 구성 3D | 업무 도구 | [`HPM/index.html`](HPM/index.html) | IO 캐비닛 5면, IOP 슬롯 225개를 3D로 보고 슬롯별 정비이력을 기록 |
 
 ### 벽돌깨기
@@ -51,6 +52,13 @@
 - 누구나 써 볼 수 있는 체험판입니다. 실제 개인 정보는 적지 마세요.
 - 기술: Next.js, Supabase, Tailwind CSS · 소스와 다시 빌드하는 방법은 [`my-budget-supabase/README.md`](my-budget-supabase/README.md)
 
+### 나의 가계부 (SQLite)
+
+- 가입 없이 쓰는 개인 가계부. 내 PC에서 실행하면 데이터가 `budget.db`(SQLite) 파일 하나에 저장됩니다.
+- 월별 수입·지출·잔액, 분류별 지출 막대와 원형 차트, 날짜별 내역, 최근 12개월 요약
+- 온라인 체험판(`my-budget-local/`)은 같은 화면을 쓰고, 데이터는 그 브라우저(localStorage)에만 저장됩니다. 휴대폰에서도 바로 쓸 수 있습니다.
+- 기술: Next.js, Node 내장 SQLite(`node:sqlite`), 서버 액션 · 소스와 실행 방법은 [`my-budget-sqlite/README.md`](my-budget-sqlite/README.md)
+
 ### HPM 캐비닛 IO 구성 3D
 
 - 캐비닛을 고르고 슬롯을 누르면 해당 카드로 이동하고 정비이력이 열립니다.
@@ -83,6 +91,8 @@ my-arcade/                         벽돌깨기
 HPM/                               HPM 캐비닛 3D + 정비이력 서버
 my-budget/                         클라우드 가계부 (빌드된 사이트)
 my-budget-supabase/                클라우드 가계부 소스 코드 (Next.js)
+my-budget-local/                   나의 가계부 온라인 체험판 (빌드된 사이트)
+my-budget-sqlite/                  나의 가계부 소스 코드 (Next.js + SQLite)
 first-test/                        자기소개 페이지와 첫 실습 페이지
 ```
 

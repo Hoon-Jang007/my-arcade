@@ -1,0 +1,7 @@
+node_modules/
+.next/
+next-env.d.ts
+# 개인 가계부 데이터는 저장소에 올리지 않음
+budget.db
+budget.db-*
+out/
