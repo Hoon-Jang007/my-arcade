@@ -1,0 +1,74 @@
+# my-arcade
+
+코드를 모르는 직장인이 **Claude Code(AI)와 함께** 만든 웹 게임과 3D 작품 모음입니다.
+모든 작품은 설치 없이 브라우저에서 HTML 파일을 열면 바로 실행됩니다.
+
+첫 화면(`index.html`)에서 작품 카드를 눌러 실행하거나, 아래 표의 파일을 직접 열어 보세요.
+
+## 작품
+
+| 작품 | 종류 | 파일 | 한 줄 소개 |
+| --- | --- | --- | --- |
+| 벽돌깨기 | 2D 게임 | [`my-arcade/game.html`](my-arcade/game.html) | 패들로 공을 튕겨 6줄 × 10개의 벽돌을 깨는 고전 아케이드 게임 |
+| Valley Drone | 3D 게임 | [`3D-Game/index.html`](3D-Game/index.html) | 산맥 사이 계곡을 드론으로 날며 점점 작아지는 링을 통과하는 비행 게임 |
+| 우리 집 3D 투어 | 3D 월드 | [`3D_RPG/home-3d.html`](3D_RPG/home-3d.html) | 거실·주방·안방·작은방·욕실을 가구까지 배치한 3D 아파트 모형 |
+| 우리 집 3D (1단계) | 3D 월드 | [`3D_RPG/world.html`](3D_RPG/world.html) | 위 투어의 기본 구조판: 바닥·벽·창문·문·조명만 있는 버전 |
+| HPM 캐비닛 IO 구성 3D | 업무 도구 | [`HPM/index.html`](HPM/index.html) | IO 캐비닛 5면, IOP 슬롯 225개를 3D로 보고 슬롯별 정비이력을 기록 |
+
+### 벽돌깨기
+
+- 목숨 5개, 벽돌을 깰수록 공이 빨라집니다. 위쪽 줄일수록 점수가 높습니다(10~60점).
+- 조작: `←` `→` 또는 마우스로 패들 이동, `Space` 또는 클릭으로 발사·일시정지
+- 기술: HTML Canvas, JavaScript · 자세한 규칙은 [`my-arcade/NOTES.md`](my-arcade/NOTES.md)
+
+### Valley Drone
+
+- 링을 통과할 때마다 다음 링이 5%씩 작아집니다.
+- 링 가운데 과녁을 맞히면 천둥번개가 치고 드론이 5%씩 작아집니다.
+- 조작: `↑` `↓` 전진·후진, `←` `→` 좌우 이동, `A` `D` 상승·하강, `Space` 발사
+- 주소 끝에 `#play`를 붙이면 시작 화면 없이 바로 비행합니다.
+- 기술: Three.js, 절차적 지형 생성, Sky 효과 · 자세한 설명은 [`3D-Game/plan.md`](3D-Game/plan.md)
+
+### 우리 집 3D 투어
+
+- 가로 12m × 세로 9m 아파트를 3D로 둘러봅니다. 대리석·무늬목·벽지 무늬는 그림 파일 없이 캔버스로 직접 그렸습니다.
+- 조작: 마우스 왼쪽 드래그로 회전, 휠로 확대·축소, 오른쪽 드래그로 이동
+- 왼쪽 방 버튼이나 숫자 키(`0` 전체, `1`~`5` 각 방)로 카메라가 그 방으로 이동합니다.
+- 기술: Three.js, OrbitControls, RoomEnvironment · 계획서는 [`3D_RPG/PLAN.md`](3D_RPG/PLAN.md)
+
+### HPM 캐비닛 IO 구성 3D
+
+- 캐비닛을 고르고 슬롯을 누르면 해당 카드로 이동하고 정비이력이 열립니다.
+- 정비이력을 로컬 DB와 엑셀 파일에 저장하려면 Node.js 서버로 실행합니다.
+
+```bash
+cd HPM
+npm install
+node server.js   # 또는 start.bat → http://localhost:8080
+```
+
+서버 없이 열면 정비이력은 그 브라우저에만 저장됩니다.
+
+## 실행 방법
+
+1. 저장소를 내려받거나 `git clone https://github.com/Hoon-Jang007/my-arcade.git`
+2. `index.html`을 Chrome이나 Edge로 엽니다.
+3. 3D 작품은 Three.js를 인터넷(CDN)에서 불러오므로 **인터넷 연결이 필요**합니다.
+   파일을 직접 열었을 때 3D 화면이 뜨지 않으면 로컬 서버로 여세요. 예: `npx serve .`
+
+## 폴더 구조
+
+```
+index.html, style.css, script.js   포트폴리오 첫 화면 (소개 · 작품 · 방명록)
+my-arcade/                         벽돌깨기
+3D-Game/                           Valley Drone
+3D_RPG/                            우리 집 3D 투어
+HPM/                               HPM 캐비닛 3D + 정비이력 서버
+first-test/                        자기소개 페이지와 첫 실습 페이지
+```
+
+방명록은 서버 없이 방문자의 브라우저(localStorage)에 저장됩니다.
+
+---
+
+Claude Code와 함께 배우는 중 · 2026
