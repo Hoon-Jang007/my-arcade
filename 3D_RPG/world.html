@@ -50,7 +50,27 @@
   .label.active { background: var(--accent); color: #fff; }
 
   #loading { position: fixed; inset: 0; display: grid; place-items: center; font-size: 15px; color: var(--muted); z-index: 20; background: #eef1f4; transition: opacity .5s; }
-  @media (max-width: 640px) { #side { width: 180px; padding: 14px 8px; } .btn .meta { display: none; } #roomInfo { left: auto; right: 12px; transform: none; } }
+  .touch-only { display: none; }
+  @media (pointer: coarse) { .mouse-only { display: none; } .touch-only { display: inline; } }
+  /* 휴대폰: 왼쪽 메뉴를 화면 아래 가로 막대로 */
+  @media (max-width: 640px) {
+    #side { left: 8px; right: 8px; top: auto; bottom: calc(8px + env(safe-area-inset-bottom)); width: auto; max-height: 42vh;
+            padding: 10px; gap: 6px; flex-direction: row; flex-wrap: wrap; border-radius: 14px; }
+    #side h1, #side .sub, .sec, .help { display: none; }
+    #roomList { flex-basis: 100%; display: flex; gap: 6px; overflow-x: auto; padding-bottom: 2px; scrollbar-width: none; }
+    #roomList .btn { flex: none; width: auto; padding: 8px 12px; font-size: 14px; background: #f0f2f5; }
+    #roomList .btn.active { background: var(--accent); }
+    .btn .meta, .btn .key { display: none; }
+    .toggle { flex: 1 1 0; width: auto; padding: 6px 8px; font-size: 12px; gap: 6px; background: #f0f2f5; }
+    .toggle .sw { width: 28px; height: 16px; }
+    .toggle .sw::after { width: 12px; height: 12px; }
+    .toggle.on .sw::after { left: 14px; }
+    #roomInfo { top: 10px; padding: 6px 16px 6px 12px; gap: 8px; max-width: calc(100% - 20px); }
+    #roomInfo .ri-ic { font-size: 20px; }
+    #roomInfo .ri-name { font-size: 15px; }
+    #roomInfo .ri-area { font-size: 11.5px; }
+    .label { font-size: 11px; padding: 3px 8px; }
+  }
 </style>
 </head>
 <body>
@@ -69,13 +89,18 @@
   <button class="btn toggle on" id="tgFade"><span>앞쪽 벽 투명하게</span><span class="sw"></span></button>
   <button class="btn toggle" id="tgRotate"><span>자동 회전</span><span class="sw"></span></button>
   <div class="help">
-    <b>왼쪽 드래그</b> 돌려 보기<br>
+    <span class="mouse-only"><b>왼쪽 드래그</b> 돌려 보기<br>
     <b>휠</b> 확대 · 축소<br>
     <b>오른쪽 드래그</b> 옆으로 이동<br>
-    <b>0~5 키</b> 방 이동
+    <b>0~5 키</b> 방 이동</span>
+    <span class="touch-only"><b>한 손가락</b> 돌려 보기<br>
+    <b>두 손가락 벌리기</b> 확대 · 축소<br>
+    <b>두 손가락 끌기</b> 옆으로 이동</span>
   </div>
 </aside>
 
+<!-- 오래된 휴대폰 브라우저도 importmap을 쓸 수 있게 하는 보조 스크립트 -->
+<script async src="https://ga.jspm.io/npm:es-module-shims@1.10.0/dist/es-module-shims.js"></script>
 <script type="importmap">
 { "imports": {
     "three": "https://unpkg.com/three@0.160.0/build/three.module.js",
@@ -443,7 +468,7 @@ const controls = new OrbitControls(camera, renderer.domElement);
 controls.enableDamping = true;
 controls.dampingFactor = 0.08;
 controls.minDistance = 2;
-controls.maxDistance = 38;
+controls.maxDistance = 60;   // 세로 휴대폰 화면에서 집 전체가 보이도록 여유
 controls.maxPolarAngle = Math.PI * 0.48;   // 땅 밑으로 내려가지 않게
 controls.autoRotateSpeed = 0.7;
 controls.target.set(0, 0, 0);
@@ -451,6 +476,8 @@ controls.target.set(0, 0, 0);
 // ---------- 방 버튼으로 이동 ----------
 let tween = null;
 const ease = t => t < 0.5 ? 4 * t * t * t : 1 - Math.pow(-2 * t + 2, 3) / 2;
+// 세로로 긴 휴대폰 화면에서는 카메라를 더 멀리 두어 집이 화면에 다 들어오게
+function fitK() { return Math.min(2.6, Math.max(1, 1.3 / camera.aspect)); }
 function flyTo(pos, target, dur = 1300) {
   tween = { p0: camera.position.clone(), t0: controls.target.clone(), p1: pos, t1: target, s: performance.now(), dur };
 }
@@ -461,7 +488,8 @@ function go(id) {
   ROOMS.forEach(r => r.label.classList.toggle('active', r.id === id));
   if (id === 'all') {
     showInfo('🏠', '우리 집 전체', ROOMS.reduce((s, r) => s + r.area, 0));
-    flyTo(new THREE.Vector3(0, 13, 13.5), new THREE.Vector3(0, 0, 0.5));
+    const all = new THREE.Vector3(0, 0, 0.5);
+    flyTo(all.clone().add(new THREE.Vector3(0, 13, 13).multiplyScalar(fitK())), all);
     return;
   }
   const r = ROOMS.find(r => r.id === id);
@@ -471,7 +499,7 @@ function go(id) {
   const back = camera.position.clone().sub(controls.target).setY(0);   // 지금 보는 방향을 유지
   if (back.lengthSq() < 0.01) back.set(0, 0, 1);
   back.normalize();
-  const dist = size * 1.05 + 2.2;
+  const dist = (size * 1.05 + 2.2) * fitK();
   const pos = target.clone().addScaledVector(back, dist * 0.62).setY(dist * 0.95);
   flyTo(pos, target);
 }

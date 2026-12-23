@@ -155,6 +155,8 @@ input:focus-visible,select:focus-visible,textarea:focus-visible{outline:3px soli
 </main>
 
 <script src="https://cdnjs.cloudflare.com/ajax/libs/xlsx/0.18.5/xlsx.full.min.js" defer></script>
+<!-- 오래된 휴대폰 브라우저도 importmap을 쓸 수 있게 하는 보조 스크립트 -->
+<script async src="https://ga.jspm.io/npm:es-module-shims@1.10.0/dist/es-module-shims.js"></script>
 <script type="importmap">
 {"imports":{"three":"https://cdn.jsdelivr.net/npm/three@0.160.0/build/three.module.js","three/addons/":"https://cdn.jsdelivr.net/npm/three@0.160.0/examples/jsm/"}}
 </script>
@@ -628,7 +630,7 @@ renderer.domElement.addEventListener('pointermove',e=>{
 renderer.domElement.addEventListener('pointerleave',()=>tip.style.display='none');
 renderer.domElement.addEventListener('pointerdown',e=>downAt=[e.clientX,e.clientY]);
 renderer.domElement.addEventListener('pointerup',e=>{
-  if(!downAt||Math.hypot(e.clientX-downAt[0],e.clientY-downAt[1])>5)return;
+  if(!downAt||Math.hypot(e.clientX-downAt[0],e.clientY-downAt[1])>(e.pointerType==="mouse"?5:12))return;
   const u=hit(e);if(!u)return;
   if(u.kind==='card')select(u.ci,u.ti,u.s,false);
   else{sel.visible=false;if(u.ci!==curCab)setCab(u.ci,false);document.querySelectorAll('.cell.on').forEach(c=>c.classList.remove('on'));showDetail(u)}
