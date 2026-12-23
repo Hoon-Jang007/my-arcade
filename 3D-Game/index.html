@@ -37,6 +37,11 @@
   #aim::before{left:50%;top:-7px;bottom:-7px;width:2px;margin-left:-1px}
   #aim::after{top:50%;left:-7px;right:-7px;height:2px;margin-top:-1px}
   #flash{position:fixed;inset:0;background:#e8f0ff;opacity:0;pointer-events:none;z-index:5;mix-blend-mode:screen}
+  /* PERFECT 때 배경이 한 번 반짝이는 빛 */
+  #pflash{position:fixed;inset:0;opacity:0;pointer-events:none;z-index:5;mix-blend-mode:screen;background:radial-gradient(ellipse at 50% 42%,#fffdf2 0%,#ffefb8 45%,#ffd77a 100%)}
+  /* 배경음악 켜기/끄기 */
+  #musicBtn{position:fixed;top:16px;left:50%;transform:translateX(-50%);z-index:11;padding:7px 16px;font-size:13px;font-weight:600;color:#fff;background:rgba(10,20,30,.42);border:1px solid rgba(255,255,255,.25);border-radius:999px;box-shadow:none;backdrop-filter:blur(6px);-webkit-backdrop-filter:blur(6px)}
+  #musicBtn.off{opacity:.6}
   /* ── 터치 조작 버튼 (터치 화면에서만 보임) ── */
   #touch{position:fixed;inset:auto 0 0 0;display:none;justify-content:space-between;align-items:flex-end;padding:0 14px calc(14px + env(safe-area-inset-bottom));pointer-events:none;z-index:4;user-select:none;-webkit-user-select:none}
   body.touch #touch{display:flex}
@@ -53,6 +58,7 @@
     #tl{top:10px;left:10px;min-width:0}#tr{top:10px;right:10px;min-width:0}
     .big{font-size:24px}.mid{font-size:14px}.lbl{font-size:9px}.row{margin-top:5px}
     #msg{font-size:32px}
+    #musicBtn{top:10px;padding:5px 11px;font-size:11px}
     body.touch #tl>:nth-child(n+7){display:none} /* 터치 화면: 표적 명중·드론 크기 줄을 숨겨 버튼과 겹치지 않게 */
     .card{margin:12px;padding:22px 20px;max-height:calc(100% - 24px);overflow:auto}
     .card h1{font-size:26px}.card p{font-size:14px}
@@ -92,6 +98,8 @@
 </div>
 
 <div id="flash"></div>
+<div id="pflash"></div>
+<button id="musicBtn" title="배경음악 켜기/끄기 (M)">♪ 음악 켬</button>
 <div id="touch" aria-hidden="true">
   <div class="pad" id="padMove">
     <span></span><div class="tb" data-k="ArrowUp">▲<small>전진</small></div><span></span>
@@ -111,7 +119,7 @@
       <div><kbd>↑</kbd> 전진</div><div><kbd>↓</kbd> 후진</div>
       <div><kbd>←</kbd> 왼쪽 이동</div><div><kbd>→</kbd> 오른쪽 이동</div>
       <div><kbd>A</kbd> 상승</div><div><kbd>D</kbd> 하강</div>
-      <div><kbd>Space</kbd> 총알 발사</div><div></div>
+      <div><kbd>Space</kbd> 총알 발사</div><div><kbd>M</kbd> 음악 켜기/끄기</div>
     </div>
     <p>링 중앙의 <b>표적</b>을 맞히면 천둥번개가 치고 <b>드론이 5%씩 작아집니다.</b></p>
     <p class="touchHint" style="font-size:13px;opacity:.8;display:none">휴대폰에서는 화면 아래 버튼으로 조종합니다. 가로 화면을 추천해요.</p>
@@ -132,6 +140,13 @@
 import * as THREE from 'three';
 import { Sky } from 'three/addons/objects/Sky.js';
 import { mergeGeometries } from 'three/addons/utils/BufferGeometryUtils.js';
+import { Water } from 'three/addons/objects/Water.js';
+import { EffectComposer } from 'three/addons/postprocessing/EffectComposer.js';
+import { RenderPass } from 'three/addons/postprocessing/RenderPass.js';
+import { UnrealBloomPass } from 'three/addons/postprocessing/UnrealBloomPass.js';
+import { OutputPass } from 'three/addons/postprocessing/OutputPass.js';
+import { ShaderPass } from 'three/addons/postprocessing/ShaderPass.js';
+const MOBILE=matchMedia('(pointer: coarse)').matches;
 
 /* ================= Noise ================= */
 function mulberry32(a){return function(){a|=0;a=a+0x6D2B79F5|0;let t=Math.imul(a^a>>>15,1|a);t=t+Math.imul(t^t>>>7,61|t)^t;return((t^t>>>14)>>>0)/4294967296;}}
@@ -178,21 +193,46 @@ const renderer=new THREE.WebGLRenderer({antialias:true,powerPreference:'high-per
 renderer.setPixelRatio(Math.min(devicePixelRatio,matchMedia('(pointer: coarse)').matches?1.5:2)); // 휴대폰은 조금 가볍게
 renderer.setSize(innerWidth,innerHeight);
 renderer.toneMapping=THREE.ACESFilmicToneMapping;
-renderer.toneMappingExposure=0.85;
+const EXPOSURE=0.82;
+renderer.toneMappingExposure=EXPOSURE;
 renderer.shadowMap.enabled=true;
 renderer.shadowMap.type=THREE.PCFSoftShadowMap;
 document.body.prepend(renderer.domElement);
 
 const scene=new THREE.Scene();
-const FOG=new THREE.Color(0xbfd0dd);
-scene.fog=new THREE.FogExp2(FOG,0.00048);
+const FOG=new THREE.Color(0xaebfcc);          // 지평선 대기색과 맞춘 안개(공기 원근감)
+scene.fog=new THREE.FogExp2(FOG,0.00042);
 const camera=new THREE.PerspectiveCamera(68,innerWidth/innerHeight,0.3,20000);
 
+// 후처리: 밝은 빛 번짐(블룸) → 톤매핑 → 비네트·필름 그레인·대비 보정으로 실사 카메라 느낌
+const composer=new EffectComposer(renderer);
+composer.addPass(new RenderPass(scene,camera));
+const bloom=new UnrealBloomPass(new THREE.Vector2(innerWidth,innerHeight),0.32,0.6,0.9);
+composer.addPass(bloom);
+composer.addPass(new OutputPass());
+const grade=new ShaderPass({
+  uniforms:{tDiffuse:{value:null},uTime:{value:0}},
+  vertexShader:`varying vec2 vUv;void main(){vUv=uv;gl_Position=projectionMatrix*modelViewMatrix*vec4(position,1.);}`,
+  fragmentShader:`uniform sampler2D tDiffuse;uniform float uTime;varying vec2 vUv;
+    float hash(vec2 p){return fract(sin(dot(p,vec2(12.9898,78.233)))*43758.5453);}
+    void main(){
+      vec4 c=texture2D(tDiffuse,vUv);
+      vec2 d=(vUv-.5)*vec2(1.,.82);
+      c.rgb*=mix(.74,1.,smoothstep(.78,.22,length(d)));            // 렌즈 비네트
+      c.rgb=mix(c.rgb,c.rgb*c.rgb*(3.-2.*c.rgb),.16);                 // 살짝 S커브 대비
+      float l=dot(c.rgb,vec3(.299,.587,.114));
+      c.rgb=mix(vec3(l),c.rgb,1.06)*vec3(1.01,1.,.985);               // 채도·따뜻한 색온도
+      c.rgb+=(hash(vUv*vec2(1931.,1543.)+fract(uTime*7.13))-.5)*.022; // 필름 그레인
+      gl_FragColor=c;
+    }`
+});
+composer.addPass(grade);
+
 // Sky
-const sunDir=new THREE.Vector3().setFromSphericalCoords(1,THREE.MathUtils.degToRad(90-24),THREE.MathUtils.degToRad(118));
+const sunDir=new THREE.Vector3().setFromSphericalCoords(1,THREE.MathUtils.degToRad(90-19),THREE.MathUtils.degToRad(118));
 function setupSky(s){
   const u=s.material.uniforms;
-  u.turbidity.value=4.5; u.rayleigh.value=1.5; u.mieCoefficient.value=0.004; u.mieDirectionalG.value=0.83;
+  u.turbidity.value=6.5; u.rayleigh.value=1.25; u.mieCoefficient.value=0.0055; u.mieDirectionalG.value=0.86;
   u.sunPosition.value.copy(sunDir);
 }
 const sky=new Sky(); sky.scale.setScalar(9000); setupSky(sky); scene.add(sky);
@@ -238,50 +278,126 @@ function detailTexture(){
   t.anisotropy=renderer.capabilities.getMaxAnisotropy();
   return t;
 }
+// 적운: 프랙탈 노이즈로 몽글몽글한 가장자리, 윗면은 햇빛에 밝고 아랫면은 그늘져 회색
 function cloudTexture(){
-  const s=256,cv=document.createElement('canvas');cv.width=cv.height=s;const ctx=cv.getContext('2d');
-  for(let i=0;i<26;i++){
-    const a=rand()*Math.PI*2,r=rand()*62,x=s/2+Math.cos(a)*r*1.3,y=s/2+Math.sin(a)*r*0.55+8,rad=28+rand()*46;
-    const g=ctx.createRadialGradient(x,y,0,x,y,rad);
-    const shade=Math.round(235+rand()*20);
-    g.addColorStop(0,`rgba(${shade},${shade},${shade+4},0.38)`);g.addColorStop(1,'rgba(255,255,255,0)');
-    ctx.fillStyle=g;ctx.beginPath();ctx.arc(x,y,rad,0,Math.PI*2);ctx.fill();
+  const s=256,n=tileNoise(s,[4,8,16,32,64,128],0.56);
+  const cv=document.createElement('canvas');cv.width=cv.height=s;const ctx=cv.getContext('2d');
+  const img=ctx.createImageData(s,s);
+  const ox=rand()*0.2-0.1;
+  for(let y=0;y<s;y++)for(let x=0;x<s;x++){
+    const i=y*s+x,dx=(x/s-0.5+ox)*2,dy=(y/s-0.56)*2.5;
+    const flat=y/s>0.62?(y/s-0.62)*6:0;                       // 아랫면은 평평하게
+    const dens=n[i]*1.5-0.42-(dx*dx+dy*dy)*0.85-flat;
+    const a=smooth(0,0.3,dens);
+    const top=clamp01(1-y/s*1.25+(n[i]-0.5)*0.6);                  // 위쪽일수록 밝게
+    const v=lerp(168,255,Math.pow(top,0.7));
+    img.data[i*4]=v;img.data[i*4+1]=v+2;img.data[i*4+2]=Math.min(255,v+8);img.data[i*4+3]=Math.round(a*255);
   }
+  ctx.putImageData(img,0,0);
   const t=new THREE.CanvasTexture(cv);t.colorSpace=THREE.SRGBColorSpace;return t;
+}
+// 물결 노멀맵(반복되는 노이즈 → 기울기)
+function waterNormalTexture(){
+  const s=256,h=tileNoise(s,[8,16,32,64],0.6);
+  const cv=document.createElement('canvas');cv.width=cv.height=s;const ctx=cv.getContext('2d');
+  const img=ctx.createImageData(s,s),at=(x,y)=>h[((y+s)%s)*s+((x+s)%s)];
+  for(let y=0;y<s;y++)for(let x=0;x<s;x++){
+    const nx=(at(x-1,y)-at(x+1,y))*14,ny=(at(x,y-1)-at(x,y+1))*14,L=Math.hypot(nx,ny,1),i=(y*s+x)*4;
+    img.data[i]=(nx/L*0.5+0.5)*255;img.data[i+1]=(ny/L*0.5+0.5)*255;img.data[i+2]=(1/L*0.5+0.5)*255;img.data[i+3]=255;
+  }
+  ctx.putImageData(img,0,0);
+  const t=new THREE.CanvasTexture(cv);t.wrapS=t.wrapT=THREE.RepeatWrapping;t.colorSpace=THREE.NoColorSpace;return t;
 }
 
 /* ================= Terrain chunks ================= */
 const CW=4400, CD=500, SX=300, SZ=40;
 const detailTex=detailTexture();
 detailTex.repeat.set(CW/50,CD/50);
-const terrainMat=new THREE.MeshStandardMaterial({vertexColors:true,roughness:0.96,metalness:0,map:detailTex,bumpMap:detailTex,bumpScale:1.2,envMapIntensity:0.75});
+const terrainMat=new THREE.MeshStandardMaterial({vertexColors:true,roughness:0.97,metalness:0,map:detailTex,bumpMap:detailTex,bumpScale:1.6,envMapIntensity:0.7});
+// 디테일 무늬를 세 가지 크기로 겹쳐 반복 티가 나지 않게(가까이선 자갈·흙, 멀리선 큰 얼룩)
+terrainMat.onBeforeCompile=sh=>{
+  sh.fragmentShader=sh.fragmentShader.replace('#include <map_fragment>',`
+    float dA=texture2D(map,vMapUv).r, dB=texture2D(map,vMapUv*0.137+vec2(.31,.77)).r, dC=texture2D(map,vMapUv*5.3).r;
+    diffuseColor.rgb*=(dA*0.45+dB*0.35+dC*0.2)*1.12;`);
+};
 
-// Tree geometry (pine)
-function makeTreeGeo(){
+// 정점을 위치 기반 노이즈로 흔들어 기하 도형 티를 없앰(같은 위치의 정점은 같은 값 → 틈 없음)
+function jitterGeo(geo,amt,seed,keepTop){
+  const p=geo.attributes.position;
+  for(let i=0;i<p.count;i++){
+    const x=p.getX(i),y=p.getY(i),z=p.getZ(i);
+    if(keepTop!==undefined&&y>=keepTop)continue;
+    const n1=noise2(x*2.3+seed,z*2.3+y*1.7),n2=noise2(z*2.1-seed,y*2.9+x);
+    p.setXYZ(i,x*(1+n1*amt),y+n2*amt*0.6,z*(1+n1*amt));
+  }
+  geo.computeVertexNormals();return geo;
+}
+function paint(geo,fn){
+  const p=geo.attributes.position,arr=new Float32Array(p.count*3),c=new THREE.Color();
+  for(let i=0;i<p.count;i++){fn(p.getX(i),p.getY(i),p.getZ(i),c);arr[i*3]=c.r;arr[i*3+1]=c.g;arr[i*3+2]=c.b;}
+  geo.setAttribute('color',new THREE.BufferAttribute(arr,3));return geo;
+}
+// 침엽수(가문비나무): 가지 층 7단, 끝은 밝고 안쪽은 어두운 잎
+function makePineGeo(){
   const parts=[];
-  const add=(geo,col,y)=>{geo.translate(0,y,0);const c=new THREE.Color(col);const arr=new Float32Array(geo.attributes.position.count*3);for(let i=0;i<arr.length;i+=3){arr[i]=c.r;arr[i+1]=c.g;arr[i+2]=c.b;}geo.setAttribute('color',new THREE.BufferAttribute(arr,3));parts.push(geo);};
-  add(new THREE.CylinderGeometry(0.35,0.55,4,6),0x3b2a1c,2);
-  add(new THREE.ConeGeometry(3.4,7.5,8),0x1f3a1e,6.2);
-  add(new THREE.ConeGeometry(2.6,6,8),0x22431f,9.4);
-  add(new THREE.ConeGeometry(1.6,4.5,8),0x274a22,12.4);
+  const trunk=new THREE.CylinderGeometry(0.22,0.5,7,7,3);trunk.translate(0,3.5,0);
+  parts.push(paint(jitterGeo(trunk,0.12,3),(x,y,z,c)=>c.setRGB(0.20,0.14,0.10,THREE.SRGBColorSpace)));
+  const tiers=7;
+  for(let i=0;i<tiers;i++){
+    const t=i/(tiers-1),r=lerp(3.5,0.8,t),h=lerp(4.0,2.4,t),y0=2.3+i*1.72;
+    const cone=new THREE.ConeGeometry(r,h,11,2);cone.translate(0,y0+h/2,0);
+    jitterGeo(cone,0.22,i*13.1,y0+h-0.01);
+    parts.push(paint(cone,(x,y,z,c)=>{
+      const k=clamp01((Math.hypot(x,z)/r));            // 가지 끝일수록 1
+      const v=0.55+0.45*k+((y-y0)/h)*0.15;
+      c.setRGB(0.085*v,0.165*v,0.075*v,THREE.SRGBColorSpace);
+    }));
+  }
   return mergeGeometries(parts);
 }
-const treeGeo=makeTreeGeo();
-const treeMat=new THREE.MeshStandardMaterial({vertexColors:true,roughness:0.9,envMapIntensity:0.6});
+// 활엽수: 줄기 + 울퉁불퉁한 잎 덩어리 여러 개
+function makeBroadGeo(){
+  const parts=[];
+  const trunk=new THREE.CylinderGeometry(0.28,0.45,5,7,2).toNonIndexed();trunk.translate(0,2.5,0);
+  parts.push(paint(trunk,(x,y,z,c)=>c.setRGB(0.22,0.17,0.12,THREE.SRGBColorSpace)));
+  const blobs=[[0,6.2,0,2.9],[1.6,5.2,0.6,2.1],[-1.4,5.4,-0.8,2.2],[0.3,7.6,-0.4,2.0],[-0.5,5.0,1.5,1.9]];
+  blobs.forEach(([bx,by,bz,br],j)=>{
+    const g=jitterGeo(new THREE.IcosahedronGeometry(br,2),0.18,j*7.7);g.translate(bx,by,bz);
+    parts.push(paint(g,(x,y,z,c)=>{const v=0.6+0.4*clamp01((y-by+br)/(2*br));c.setRGB(0.15*v,0.25*v,0.08*v,THREE.SRGBColorSpace);}));
+  });
+  parts.forEach(g=>{if(g.attributes.uv)g.deleteAttribute('uv');});
+  return mergeGeometries(parts);
+}
+// 바위: 각진 면이 보이게 flatShading
+function makeRockGeo(){
+  const g=jitterGeo(new THREE.IcosahedronGeometry(1,1),0.3,4.2);g.scale(1,0.65,1);
+  return paint(g,(x,y,z,c)=>{const v=0.75+0.25*clamp01(y+0.4);c.setRGB(0.43*v,0.41*v,0.38*v,THREE.SRGBColorSpace);});
+}
+const treeGeo=makePineGeo(),broadGeo=makeBroadGeo(),rockGeo=makeRockGeo();
+const treeMat=new THREE.MeshStandardMaterial({vertexColors:true,roughness:0.88,envMapIntensity:0.55});
+const rockMat=new THREE.MeshStandardMaterial({vertexColors:true,roughness:0.95,flatShading:true,envMapIntensity:0.6});
 
 const tmpC=new THREE.Color();
 function terrainColor(x,z,h,s,out){
-  const n=noise2(x*0.05,z*0.05)*0.5+0.5, n2=noise2(x*0.009+50,z*0.009)*0.5+0.5;
-  let r=lerp(0.24,0.40,n2), g=lerp(0.33,0.40,n2), b=lerp(0.13,0.18,n2);   // grass
-  const alp=smooth(110,260,h+n*30);                                       // dry alpine meadow
-  r=lerp(r,0.46,alp);g=lerp(g,0.43,alp);b=lerp(b,0.31,alp);
-  const sand=1-smooth(WATER+0.5,WATER+3.5,h);                             // river bank
-  r=lerp(r,0.50,sand);g=lerp(g,0.46,sand);b=lerp(b,0.38,sand);
-  const rock=Math.max(smooth(0.86,0.66,s),smooth(300,420,h+n*50)*0.75);   // rock
-  const rv=0.82+0.36*n;
-  r=lerp(r,0.40*rv,rock);g=lerp(g,0.37*rv,rock);b=lerp(b,0.34*rv,rock);
-  const snow=smooth(340,430,h+n*70)*smooth(0.52,0.74,s);                 // snow
-  r=lerp(r,0.93,snow);g=lerp(g,0.95,snow);b=lerp(b,0.98,snow);
+  const n=noise2(x*0.05,z*0.05)*0.5+0.5, n2=noise2(x*0.009+50,z*0.009)*0.5+0.5, n3=noise2(x*0.17,z*0.17)*0.5+0.5;
+  // 풀밭: 짙은 녹색 ~ 마른 올리브색이 섞인 실제 초지 색
+  let r=lerp(0.19,0.34,n2), g=lerp(0.27,0.34,n2), b=lerp(0.10,0.15,n2);
+  const pv=0.86+0.28*n3;r*=pv;g*=pv;b*=pv;
+  // 숲 바닥: 나무가 빽빽한 곳은 그늘져 어둡게
+  const dens=noise2(x*0.004,z*0.004)+noise2(x*0.02,z*0.02)*0.4;
+  const forest=smooth(-0.1,0.35,dens)*(1-smooth(200,270,h));
+  r=lerp(r,0.13,forest*0.55);g=lerp(g,0.17,forest*0.55);b=lerp(b,0.08,forest*0.55);
+  const alp=smooth(110,260,h+n*30);                                       // 고산 마른 초원
+  r=lerp(r,0.44,alp);g=lerp(g,0.40,alp);b=lerp(b,0.28,alp);
+  const sand=1-smooth(WATER+0.5,WATER+4,h);                               // 강가 자갈
+  const wet=1-smooth(WATER-0.5,WATER+1.2,h);                              // 물에 젖은 부분
+  r=lerp(r,lerp(0.47,0.30,wet),sand);g=lerp(g,lerp(0.44,0.28,wet),sand);b=lerp(b,lerp(0.38,0.24,wet),sand);
+  const rock=Math.max(smooth(0.86,0.66,s),smooth(300,420,h+n*50)*0.75);   // 암벽
+  const strata=0.5+0.5*Math.sin(h*0.21+noise2(x*0.01,z*0.01)*5);          // 지층 줄무늬
+  const rv=0.68+0.28*n+0.16*strata;
+  r=lerp(r,0.42*rv,rock);g=lerp(g,0.39*rv,rock);b=lerp(b,0.35*rv,rock);
+  const snow=smooth(340,430,h+n*70)*smooth(0.52,0.74,s);                 // 만년설
+  r=lerp(r,0.90,snow);g=lerp(g,0.93,snow);b=lerp(b,0.97,snow);
   out.setRGB(r,g,b,THREE.SRGBColorSpace);
 }
 
@@ -308,10 +424,13 @@ function buildChunk(k){
 
   // trees
   const crand=mulberry32(k*7919+17);
-  const MAX=1500;const trees=new THREE.InstancedMesh(treeGeo,treeMat,MAX);
-  const m4=new THREE.Matrix4(),q=new THREE.Quaternion(),sc=new THREE.Vector3(),p=new THREE.Vector3(),yAxis=new THREE.Vector3(0,1,0);
-  let c=0;
-  for(let t=0;t<5000&&c<MAX;t++){
+  const MAX=MOBILE?1100:1500,MAXB=MOBILE?350:600,MAXR=MOBILE?120:260;
+  const trees=new THREE.InstancedMesh(treeGeo,treeMat,MAX);
+  const broad=new THREE.InstancedMesh(broadGeo,treeMat,MAXB);
+  const rocks=new THREE.InstancedMesh(rockGeo,rockMat,MAXR);
+  const m4=new THREE.Matrix4(),q=new THREE.Quaternion(),sc=new THREE.Vector3(),p=new THREE.Vector3(),yAxis=new THREE.Vector3(0,1,0),e3=new THREE.Euler();
+  let c=0,cb=0,cr=0;
+  for(let t=0;t<6000&&(c<MAX||cb<MAXB);t++){
     const x=(crand()-0.5)*CW*0.8,z=cz+(crand()-0.5)*CD;
     const d=Math.abs(x-pathX(z)); if(d<24)continue;
     const dens=noise2(x*0.004,z*0.004)+noise2(x*0.02,z*0.02)*0.4;
@@ -319,17 +438,34 @@ function buildChunk(k){
     const h=height(x,z); if(h<WATER+2||h>250+dens*40)continue;
     const sl=2/Math.hypot(height(x-1,z)-height(x+1,z),2,height(x,z-1)-height(x,z+1));
     if(sl<0.8)continue;
-    const s=0.7+crand()*0.9;
+    // 낮은 강가 근처는 활엽수가 많고, 높은 산은 침엽수만
+    const isBroad=h<80&&d<260&&crand()<0.5;
+    if(isBroad?cb>=MAXB:c>=MAX)continue;
+    const s=(isBroad?0.8:0.7)+crand()*0.9;
     p.set(x,h-0.6,z);q.setFromAxisAngle(yAxis,crand()*6.28);sc.set(s,s*(0.85+crand()*0.4),s);
-    m4.compose(p,q,sc);trees.setMatrixAt(c,m4);
-    const v=0.75+crand()*0.4;trees.setColorAt(c,tmpC.setRGB(v,v*(0.95+crand()*0.1),v*0.9));
-    c++;
+    m4.compose(p,q,sc);
+    const v=0.75+crand()*0.45,col=tmpC.setRGB(v*(0.92+crand()*0.16),v*(0.95+crand()*0.1),v*0.88);
+    if(isBroad){broad.setMatrixAt(cb,m4);broad.setColorAt(cb,col);cb++;}
+    else{trees.setMatrixAt(c,m4);trees.setColorAt(c,col);c++;}
   }
-  trees.count=c;trees.castShadow=true;trees.receiveShadow=true;
-  trees.instanceMatrix.needsUpdate=true;if(trees.instanceColor)trees.instanceColor.needsUpdate=true;
-  trees.computeBoundingSphere();
-  scene.add(trees);
-  chunks.set(k,{mesh,trees});
+  // 바위: 강가와 비탈에 흩어 놓기(반쯤 땅에 묻히게)
+  for(let t=0;t<2500&&cr<MAXR;t++){
+    const x=(crand()-0.5)*CW*0.7,z=cz+(crand()-0.5)*CD;
+    const d=Math.abs(x-pathX(z)),h=height(x,z);
+    if(h<WATER-0.5||h>380)continue;
+    const nearRiver=d<70;
+    if(!nearRiver&&crand()<0.75)continue;
+    const s=nearRiver?0.6+crand()*2.2:1.5+crand()*5;
+    p.set(x,h-s*0.25,z);q.setFromEuler(e3.set(crand()*0.5,crand()*6.28,crand()*0.5));sc.set(s*(0.8+crand()*0.5),s,s*(0.8+crand()*0.5));
+    m4.compose(p,q,sc);rocks.setMatrixAt(cr,m4);
+    const v=0.8+crand()*0.35;rocks.setColorAt(cr,tmpC.setRGB(v,v*0.98,v*0.95));cr++;
+  }
+  for(const [im,n] of [[trees,c],[broad,cb],[rocks,cr]]){
+    im.count=n;im.castShadow=true;im.receiveShadow=true;
+    im.instanceMatrix.needsUpdate=true;if(im.instanceColor)im.instanceColor.needsUpdate=true;
+    im.computeBoundingSphere();scene.add(im);
+  }
+  chunks.set(k,{mesh,trees,broad,rocks});
 }
 function updateChunks(z,all){
   const kc=Math.round(-z/CD);
@@ -337,21 +473,33 @@ function updateChunks(z,all){
     if(!chunks.has(k)){buildChunk(k);if(!all)break;}
   }
   for(const [k,ch] of chunks){
-    if(k<kc-3||k>kc+10){scene.remove(ch.mesh,ch.trees);ch.mesh.geometry.dispose();ch.trees.dispose();chunks.delete(k);}
+    if(k<kc-3||k>kc+10){scene.remove(ch.mesh,ch.trees,ch.broad,ch.rocks);ch.mesh.geometry.dispose();ch.trees.dispose();ch.broad.dispose();ch.rocks.dispose();chunks.delete(k);}
   }
 }
 
 // Water
-const water=new THREE.Mesh(new THREE.PlaneGeometry(9000,9000),
-  new THREE.MeshStandardMaterial({color:0x22505e,roughness:0.06,metalness:0.1,envMapIntensity:1.1}));
-water.rotation.x=-Math.PI/2;water.position.y=WATER;water.receiveShadow=true;scene.add(water);
+// PC: 주변 산·하늘이 실제로 비치는 반사 수면 / 휴대폰: 가벼운 물결 재질
+const waterNormals=waterNormalTexture();
+let water;
+if(!MOBILE){
+  water=new Water(new THREE.PlaneGeometry(9000,9000),{
+    textureWidth:1024,textureHeight:1024,waterNormals,sunDirection:sunDir.clone(),
+    sunColor:0xfff1dc,waterColor:0x0d2c36,distortionScale:2.4,fog:true});
+  water.material.uniforms.size.value=3.2;
+}else{
+  waterNormals.repeat.set(260,260);
+  water=new THREE.Mesh(new THREE.PlaneGeometry(9000,9000),new THREE.MeshStandardMaterial({color:0x1b4250,roughness:0.07,metalness:0.25,
+    normalMap:waterNormals,normalScale:new THREE.Vector2(0.4,0.4),envMapIntensity:1.2}));
+  water.receiveShadow=true;
+}
+water.rotation.x=-Math.PI/2;water.position.y=WATER;scene.add(water);
 
 // Clouds
-const cloudTex=cloudTexture();
+const cloudTexs=[cloudTexture(),cloudTexture(),cloudTexture()];
 const clouds=[];
 for(let i=0;i<42;i++){
-  const mat=new THREE.SpriteMaterial({map:cloudTex,transparent:true,depthWrite:false,opacity:0.55+rand()*0.35,color:0xf6f8fa});
-  const sp=new THREE.Sprite(mat);const s=500+rand()*700;sp.scale.set(s*1.6,s*0.7,1);
+  const mat=new THREE.SpriteMaterial({map:cloudTexs[i%3],transparent:true,depthWrite:false,opacity:0.7+rand()*0.3,color:0xffffff});
+  const sp=new THREE.Sprite(mat);const s=500+rand()*700;sp.scale.set(s*1.7,s*0.85,1);
   sp.position.set((rand()-0.5)*5000,750+rand()*500,-rand()*5000+500);
   scene.add(sp);clouds.push(sp);
 }
@@ -494,12 +642,102 @@ function audio(){
   if(actx.state==='suspended')actx.resume();
   return actx;
 }
-function noiseHit(t0,dur,filterType,f0,f1,peak,attack){
+function noiseHit(t0,dur,filterType,f0,f1,peak,attack,out){
   const ctx=actx,src=ctx.createBufferSource();src.buffer=noiseBuf;
   const f=ctx.createBiquadFilter();f.type=filterType;f.frequency.setValueAtTime(f0,t0);f.frequency.exponentialRampToValueAtTime(f1,t0+dur);
   const g=ctx.createGain();g.gain.setValueAtTime(0.0001,t0);g.gain.exponentialRampToValueAtTime(peak,t0+attack);g.gain.exponentialRampToValueAtTime(0.0001,t0+dur);
-  src.connect(f).connect(g).connect(ctx.destination);src.start(t0,Math.random()*0.5);src.stop(t0+dur+0.05);
+  src.connect(f).connect(g).connect(out||ctx.destination);src.start(t0,Math.random()*0.5);src.stop(t0+dur+0.05);
 }
+function playPerfect(){   // PERFECT 반짝임과 함께 울리는 짧은 종소리
+  const ctx=audio();if(!ctx)return;const t=ctx.currentTime;
+  [1318.5,1760,2637].forEach((f,i)=>{const o=ctx.createOscillator(),g=ctx.createGain();o.type='sine';o.frequency.value=f;
+    g.gain.setValueAtTime(0.0001,t+i*0.06);g.gain.exponentialRampToValueAtTime(0.12,t+i*0.06+0.01);g.gain.exponentialRampToValueAtTime(0.0001,t+i*0.06+0.9);
+    o.connect(g).connect(ctx.destination);o.start(t+i*0.06);o.stop(t+i*0.06+1);});
+}
+
+/* ================= Background music (Web Audio로 직접 합성) =================
+   D장조 · 132BPM · 16마디 반복
+   1~8마디: 현악 패드 + 달리는 8분음표 베이스 + 16분음표 아르페지오 + 드럼 (경쾌하게)
+   9~16마디: 금관 스탭 + 영웅적인 주선율이 더해짐 (웅장하게), 8·16마디 끝은 팀파니 롤 */
+const MUSIC_VOL=0.55;
+const music={on:localStorage.getItem('valleyDroneMusic')!=='off',ch:null,master:null,step:0,next:0,duck:1};
+const mtof=m=>440*Math.pow(2,(m-69)/12);
+const BPM=132,S16=60/BPM/4;
+const CHORDS=[{r:38,n:[62,66,69,74]},{r:33,n:[61,64,69,73]},{r:35,n:[62,66,71,74]},{r:31,n:[62,67,71,74]}]; // D A Bm G
+const MELODY=[ // [음, 길이(16분음표)] — 9~16마디
+  [[74,6],[78,2],[81,8]],[[81,4],[79,2],[78,2],[76,8]],[[78,6],[79,2],[81,4],[83,4]],[[86,8],[83,4],[79,4]],
+  [[81,6],[78,2],[74,4],[78,4]],[[76,4],[78,2],[79,2],[81,4],[76,4]],[[78,4],[74,4],[83,4],[81,4]],[[79,6],[81,2],[83,4],[85,4]]];
+const melodyAt=new Map();
+MELODY.forEach((bar,bi)=>{let s=0;for(const [m,d] of bar){melodyAt.set((8+bi)*16+s,[m,d]);s+=d;}});
+
+function mOsc(type,freq,t,dur,detune){const o=actx.createOscillator();o.type=type;o.frequency.value=freq;if(detune)o.detune.value=detune;o.start(t);o.stop(t+dur+0.05);return o;}
+function mEnv(t,a,peak,hold,rel,out){const g=actx.createGain();g.gain.setValueAtTime(0.0001,t);g.gain.exponentialRampToValueAtTime(peak,t+a);g.gain.setValueAtTime(peak,t+a+hold);g.gain.exponentialRampToValueAtTime(0.0001,t+a+hold+rel);g.connect(out);return g;}
+function mFilter(type,f,q){const b=actx.createBiquadFilter();b.type=type;b.frequency.value=f;b.Q.value=q||0.7;return b;}
+
+function initMusic(){
+  const ctx=actx;
+  const comp=ctx.createDynamicsCompressor();comp.threshold.value=-18;comp.ratio.value=4;comp.attack.value=0.005;comp.release.value=0.25;
+  const master=ctx.createGain();master.gain.value=0.0001;master.connect(comp).connect(ctx.destination);
+  // 콘서트홀 잔향(임펄스 응답을 노이즈로 생성)
+  const len=Math.floor(ctx.sampleRate*2.8),ir=ctx.createBuffer(2,len,ctx.sampleRate);
+  for(let c=0;c<2;c++){const d=ir.getChannelData(c);for(let i=0;i<len;i++)d[i]=(Math.random()*2-1)*Math.pow(1-i/len,3);}
+  const rev=ctx.createConvolver();rev.buffer=ir;const wet=ctx.createGain();wet.gain.value=0.35;rev.connect(wet).connect(master);
+  const ch={};
+  for(const [name,vol,send] of [['pad',1,0.7],['brass',1,0.45],['lead',1,0.5],['bass',1,0.06],['arp',1,0.35],['drum',1,0.15]]){
+    const g=ctx.createGain();g.gain.value=vol;g.connect(master);
+    const s=ctx.createGain();s.gain.value=send;g.connect(s).connect(rev);ch[name]=g;
+  }
+  music.ch=ch;music.master=master;
+  music.next=ctx.currentTime+0.12;
+  setInterval(musicTick,25);
+  document.addEventListener('visibilitychange',()=>{if(document.hidden)actx.suspend();else actx.resume();});
+}
+// 악기들
+function mPad(t,notes,dur){for(const m of notes){const g=mEnv(t,0.35,0.028,dur-0.35,0.7,music.ch.pad),f=mFilter('lowpass',1400);f.connect(g);for(const d of[-9,9])mOsc('sawtooth',mtof(m),t,dur+0.8,d).connect(f);}}
+function mBrass(t,notes,len){for(const m of notes){const f=actx.createBiquadFilter();f.type='lowpass';f.Q.value=2.5;f.frequency.setValueAtTime(350,t);f.frequency.exponentialRampToValueAtTime(3000,t+0.06);f.frequency.exponentialRampToValueAtTime(800,t+len+0.2);
+  const g=mEnv(t,0.025,0.045,len*0.6,0.3,music.ch.brass);f.connect(g);for(const d of[-6,6])mOsc('sawtooth',mtof(m),t,len+0.4,d).connect(f);}}
+function mBass(t,m,len){const f=actx.createBiquadFilter();f.type='lowpass';f.Q.value=5;f.frequency.setValueAtTime(1300,t);f.frequency.exponentialRampToValueAtTime(200,t+len);
+  const g=mEnv(t,0.006,0.2,len*0.35,len*0.65,music.ch.bass);f.connect(g);mOsc('sawtooth',mtof(m),t,len).connect(f);mOsc('square',mtof(m-12),t,len).connect(f);}
+function mArp(t,m,v){const g=mEnv(t,0.004,v,0.015,0.15,music.ch.arp),f=mFilter('lowpass',3800);f.connect(g);mOsc('square',mtof(m),t,0.22).connect(f);}
+function mLead(t,m,len){
+  const g=mEnv(t,0.05,0.075,Math.max(0.02,len-0.1),0.3,music.ch.lead),f=mFilter('lowpass',2400,1.2);f.connect(g);
+  const lfo=actx.createOscillator();lfo.frequency.value=5.6;const lg=actx.createGain();lg.gain.setValueAtTime(0,t);lg.gain.linearRampToValueAtTime(10,t+0.4);
+  lfo.connect(lg);lfo.start(t);lfo.stop(t+len+0.45);
+  for(const [type,f0,d] of [['sawtooth',mtof(m),-7],['sawtooth',mtof(m),7],['triangle',mtof(m-12),0]]){const o=mOsc(type,f0,t,len+0.4,d);lg.connect(o.detune);o.connect(f);}
+}
+function mKick(t){const o=actx.createOscillator();o.type='sine';o.frequency.setValueAtTime(150,t);o.frequency.exponentialRampToValueAtTime(42,t+0.14);o.connect(mEnv(t,0.003,0.85,0.02,0.3,music.ch.drum));o.start(t);o.stop(t+0.4);}
+function mSnare(t){noiseHit(t,0.2,'bandpass',2400,1500,0.32,0.002,music.ch.drum);mOsc('triangle',190,t,0.15).connect(mEnv(t,0.002,0.16,0.01,0.09,music.ch.drum));}
+function mHat(t,v){noiseHit(t,0.05,'highpass',8500,7000,v,0.001,music.ch.drum);}
+function mCrash(t){noiseHit(t,1.8,'highpass',5000,3200,0.16,0.003,music.ch.drum);}
+function mTimp(t,v){const o=actx.createOscillator();o.type='sine';o.frequency.setValueAtTime(100,t);o.frequency.exponentialRampToValueAtTime(73,t+0.3);o.connect(mEnv(t,0.004,v,0.02,0.45,music.ch.drum));o.start(t);o.stop(t+0.6);}
+
+function scheduleStep(step,t){
+  const s=step%16,bar=Math.floor(step/16)%16,ch=CHORDS[bar%4],B=bar>=8;
+  if(s===0){mPad(t,ch.n,S16*16);if(bar===0||bar===8)mCrash(t);}
+  if(s%4===0)mKick(t);
+  if(B&&(s===14||s===7))mKick(t);
+  if(s===4||s===12)mSnare(t);
+  if(s%2===0)mHat(t,s%4===2?0.09:0.035);else if(B)mHat(t,0.02);
+  if((bar===7||bar===15)&&s>=8)mTimp(t,0.12+(s-8)*0.05);
+  if(s%2===0)mBass(t,ch.r+(s%4===2?12:0),S16*1.8);
+  const AP=[0,1,2,3,2,1,2,3];mArp(t,ch.n[AP[s%8]]+12,B?0.022:0.04);
+  if(B&&(s===0||s===6||s===10))mBrass(t,ch.n.map(m=>m-12),S16*(s===0?3:2));
+  else if(!B&&s===0&&bar%4===0)mBrass(t,ch.n.map(m=>m-12),S16*6);
+  const mel=melodyAt.get(bar*16+s);if(mel)mLead(t,mel[0],mel[1]*S16);
+}
+function musicTick(){
+  if(!actx||actx.state!=='running')return;
+  const now=actx.currentTime;
+  if(music.next<now-0.1)music.next=now+0.05;     // 탭 전환 등으로 밀렸으면 다시 맞춤
+  while(music.next<now+0.15){if(music.on)scheduleStep(music.step,music.next);music.step++;music.next+=S16;}
+}
+function setMusicGain(){if(music.master)music.master.gain.setTargetAtTime(music.on?MUSIC_VOL*music.duck:0.0001,actx.currentTime,0.25);}
+function startMusic(){if(!audio())return;if(!music.ch)initMusic();setMusicGain();}
+function toggleMusic(){
+  music.on=!music.on;localStorage.setItem('valleyDroneMusic',music.on?'on':'off');
+  drawMusicBtn();if(music.on)startMusic();else setMusicGain();
+}
+function drawMusicBtn(){const b=document.getElementById('musicBtn');b.textContent=music.on?'♪ 음악 켬':'♪ 음악 끔';b.classList.toggle('off',!music.on);}
 function playShot(){const ctx=audio();if(!ctx)return;noiseHit(ctx.currentTime,0.09,'bandpass',2600,900,0.22,0.004);}
 function playThunder(){
   const ctx=audio();if(!ctx)return;const t=ctx.currentTime+0.08;
@@ -513,7 +751,8 @@ const BULLET_SPEED=320, FIRE_RATE=0.14, BULLET_LIFE=2.2, DRONE_SHRINK=0.95;
 const bulletGeo=new THREE.CylinderGeometry(0.07,0.07,2.2,6);bulletGeo.rotateX(Math.PI/2);
 const bulletMat=new THREE.MeshBasicMaterial({color:0xfff09a,toneMapped:false,fog:false});
 const bullets=[];
-let fireCD=0, droneScale=1, droneScaleCur=1, flash=0, shake=0;
+let fireCD=0, droneScale=1, droneScaleCur=1, flash=0, shake=0, pFlashT=-1;
+function flashOnce(){pFlashT=0;playPerfect();}
 function fireBullet(){
   const s=droneScaleCur,p=droneRoot.position;
   const m=new THREE.Mesh(bulletGeo,bulletMat);
@@ -607,7 +846,12 @@ function updateCombat(dt,playing){
   }
   flash=Math.max(0,flash-dt*3.2);shake=Math.max(0,shake-dt*2.2);
   flashEl.style.opacity=(flash*0.6).toFixed(3);
-  hemi.intensity=0.6+flash*3;
+  // PERFECT 반짝임: 빠르게 밝아졌다가(0.07초) 부드럽게 사라지는 단 한 번의 빛
+  let pf=0;
+  if(pFlashT>=0){pFlashT+=dt;pf=pFlashT<0.07?pFlashT/0.07:Math.exp(-(pFlashT-0.07)*5);if(pFlashT>1.3){pFlashT=-1;pf=0;}}
+  pflashEl.style.opacity=(pf*0.5).toFixed(3);
+  renderer.toneMappingExposure=EXPOSURE*(1+pf*0.9);
+  hemi.intensity=0.6+flash*3+pf*1.5;
   // drone shrink (smooth)
   droneScaleCur+=(droneScale-droneScaleCur)*Math.min(1,dt*4);
   droneRoot.scale.setScalar(droneScaleCur);
@@ -617,7 +861,7 @@ function updateCombat(dt,playing){
 const $=id=>document.getElementById(id);
 const hudScore=$('score'),hudSize=$('size'),hudLives=$('lives'),hudSpeed=$('speed'),hudAlt=$('alt'),hudDist=$('dist');
 const msgEl=$('msg'),marker=$('marker'),markerTxt=$('markerTxt');
-const flashEl=$('flash'),aimEl=$('aim'),hudHits=$('hits'),hudDSize=$('dsize');
+const flashEl=$('flash'),pflashEl=$('pflash'),aimEl=$('aim'),hudHits=$('hits'),hudDSize=$('dsize');
 let msgTimer=0;
 function showMsg(text,color){msgEl.textContent=text;msgEl.style.color=color;msgEl.classList.add('show');msgTimer=1.1;}
 function drawLives(){hudLives.innerHTML='';for(let i=0;i<3;i++){const s=document.createElement('span');if(i>=lives)s.className='off';hudLives.appendChild(s);}}
@@ -627,6 +871,7 @@ const vel=new THREE.Vector3();
 const keys={};
 const CONTROL=['ArrowLeft','ArrowRight','ArrowUp','ArrowDown','KeyA','KeyD'];
 addEventListener('keydown',e=>{
+  if(e.code==='KeyM'&&!e.repeat){toggleMusic();return;}
   if(e.code==='Space'){if(state==='play'){e.preventDefault();audio();}keys.Space=true;return;}
   if(CONTROL.includes(e.code))e.preventDefault();keys[e.code]=true;});
 addEventListener('keyup',e=>{keys[e.code]=false;});
@@ -670,10 +915,13 @@ function endGame(reason){
   $('overTitle').textContent=reason;
   $('overText').innerHTML=`통과한 링 <b>${score}</b>개 · 마지막 링 크기 ${(Math.pow(SHRINK,score)*100).toFixed(1)}%<br>표적 명중 <b>${hits}</b>회 · 드론 크기 ${(droneScale*100).toFixed(1)}%<br>최고 기록 <b>${best}</b>개`;
   setTimeout(()=>$('overScreen').classList.remove('hidden'),700);
+  music.duck=0.4;setMusicGain();     // 게임 오버 화면에서는 음악을 작게
 }
 
-$('startBtn').onclick=()=>{audio();$('startScreen').classList.add('hidden');state='play';$('startBtn').blur();renderer.domElement.focus();};
-$('retryBtn').onclick=()=>{audio();$('retryBtn').blur();$('overScreen').classList.add('hidden');resetGame();state='play';};
+drawMusicBtn();
+$('musicBtn').onclick=()=>{toggleMusic();$('musicBtn').blur();};
+$('startBtn').onclick=()=>{startMusic();$('startScreen').classList.add('hidden');state='play';$('startBtn').blur();renderer.domElement.focus();};
+$('retryBtn').onclick=()=>{music.duck=1;startMusic();$('retryBtn').blur();$('overScreen').classList.add('hidden');resetGame();state='play';};
 
 /* ================= Update ================= */
 const camTarget=new THREE.Vector3(),lookTarget=new THREE.Vector3(),tmpV=new THREE.Vector3();
@@ -705,6 +953,7 @@ function update(dt,time){
             r.state='passed';score++;
             launchFireworks(r.grp.position,r.r);
             showMsg(d<r.r*0.3?'PERFECT!':'NICE!',d<r.r*0.3?'#7dffb0':'#ffe07a');
+            if(d<r.r*0.3)flashOnce();
             for(const o of rings)if(o.state==='active')o.target=targetRadius();
           }else{
             r.state='missed';lives--;drawLives();showMsg('MISS','#ff6b5b');
@@ -759,6 +1008,7 @@ function update(dt,time){
   // world streaming
   updateChunks(p.z,false);
   water.position.x=Math.round(p.x/50)*50;water.position.z=Math.round(p.z/50)*50;
+  if(water.isWater)water.material.uniforms.time.value+=dt*0.55;else waterNormals.offset.x+=dt*0.004;
   for(const c of clouds){if(c.position.z>p.z+800){c.position.z-=5600;c.position.x=p.x+(rand()-0.5)*5000;}}
 
   // camera
@@ -813,16 +1063,18 @@ const clock=new THREE.Clock();
 function loop(){
   const dt=Math.min(clock.getDelta(),0.05);
   update(dt,clock.elapsedTime);
-  renderer.render(scene,camera);
+  grade.uniforms.uTime.value=clock.elapsedTime;
+  composer.render(dt);
   requestAnimationFrame(loop);
 }
-addEventListener('resize',()=>{camera.aspect=innerWidth/innerHeight;camera.updateProjectionMatrix();renderer.setSize(innerWidth,innerHeight);});
+addEventListener('resize',()=>{camera.aspect=innerWidth/innerHeight;camera.updateProjectionMatrix();renderer.setSize(innerWidth,innerHeight);composer.setSize(innerWidth,innerHeight);});
 
 setTimeout(()=>{
   resetGame();
   $('loading').classList.add('hidden');$('startBtn').classList.remove('hidden');
   loop();
   if(location.hash==='#play')$('startBtn').click();
+  if(location.hash==='#test')window.vdTest={flashOnce,startMusic,music:()=>({on:music.on,step:music.step,ctx:actx&&actx.state})};  // 자동 점검용
 },30);
 </script>
 </body>
