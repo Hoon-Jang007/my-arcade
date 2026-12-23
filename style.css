@@ -93,6 +93,7 @@ section .sub { color: var(--muted); margin-bottom: 26px; }
 .thumb.brick { background: radial-gradient(circle at 50% 60%, rgba(255, 154, 60, .45), #1a1020 70%); }
 .thumb.home  { background: radial-gradient(circle at 50% 60%, rgba(89, 200, 255, .45), #0f1528 70%); }
 .thumb.budget { background: radial-gradient(circle at 50% 60%, rgba(120, 220, 140, .45), #0f1f16 70%); }
+.thumb.hpm   { background: radial-gradient(circle at 50% 60%, rgba(70, 120, 230, .5), #0f1424 70%); }
 .thumb.drone { background: #0f1a18 url("3D-Game/thumb.jpg") center / cover no-repeat; }
 .thumb .badge {
   position: absolute; top: 12px; left: 12px; font-family: "Space Grotesk", sans-serif;

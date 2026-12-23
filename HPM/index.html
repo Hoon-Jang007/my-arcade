@@ -78,12 +78,16 @@ textarea{min-height:80px;resize:vertical}
 input:focus-visible,select:focus-visible,textarea:focus-visible{outline:3px solid var(--red);outline-offset:1px}
 #hSave{background:var(--ink);color:var(--bg);border-color:var(--ink)}
 #hStatus{min-height:1.2em}
+.home{display:inline-block;margin-bottom:8px;font-size:14px;font-weight:600;color:var(--mute);text-decoration:none}
+.home:hover,.home:focus-visible{color:var(--ink)}
 @media(max-width:900px){main{grid-template-columns:minmax(0,1fr)}#view{min-height:68vh}aside{border-left:0;border-top:1px solid var(--line)}}
+@media(max-width:560px){header{padding:14px 14px 10px}.kpi{gap:14px}.kpi b{font-size:22px}#view{min-height:60vh}.bar button{min-height:38px;padding:0 10px;font-size:13px}aside{padding:16px 12px}.slots{gap:1px}.cell{font-size:10px}}
 </style>
 </head>
 <body>
 <header>
   <div>
+    <a class="home" href="../index.html#works">← 포트폴리오</a>
     <h1>HPM 캐비닛 IO 구성</h1>
     <p>HPM-Cab.01~05 5면 연결. 캐비닛마다 하단 이중화 전원 위에 15슬롯 IOP 카드파일 3단(밑에서부터 1~3단). 1·2단은 HLAI/AO 이중화 쌍, 3단은 DI/DO 단독입니다.</p>
   </div>
@@ -634,6 +638,8 @@ renderer.domElement.addEventListener('pointerup',e=>{
   const u=hit(e);if(!u)return;
   if(u.kind==='card')select(u.ci,u.ti,u.s,false);
   else{sel.visible=false;if(u.ci!==curCab)setCab(u.ci,false);document.querySelectorAll('.cell.on').forEach(c=>c.classList.remove('on'));showDetail(u)}
+  // 휴대폰(한 줄 배치)에서는 3D 아래에 있는 상세·정비이력으로 내려가 보여 줌
+  if(matchMedia('(max-width:900px)').matches)$('detail').scrollIntoView({behavior:'smooth',block:'start'});
 });
 
 /* ---------- loop ---------- */
