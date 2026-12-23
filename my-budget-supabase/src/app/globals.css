@@ -1,0 +1,135 @@
+@import "tailwindcss";
+
+@font-face {
+  font-family: "Cafe24Surround";
+  src: url("https://cdn.jsdelivr.net/gh/projectnoonnu/noonfonts_2105_2@1.0/Cafe24Ssurround.woff")
+    format("woff");
+  font-weight: normal;
+  font-display: swap;
+}
+
+/* 본문 폰트: 에이투지체 (브라우저는 실제로 쓰는 굵기 파일만 받음) */
+@font-face {
+  font-family: "A2z";
+  src: url("https://cdn.jsdelivr.net/gh/projectnoonnu/2601-6@1.0/에이투지체-1Thin.woff2") format("woff2");
+  font-weight: 100;
+  font-display: swap;
+}
+@font-face {
+  font-family: "A2z";
+  src: url("https://cdn.jsdelivr.net/gh/projectnoonnu/2601-6@1.0/에이투지체-2ExtraLight.woff2") format("woff2");
+  font-weight: 200;
+  font-display: swap;
+}
+@font-face {
+  font-family: "A2z";
+  src: url("https://cdn.jsdelivr.net/gh/projectnoonnu/2601-6@1.0/에이투지체-3Light.woff2") format("woff2");
+  font-weight: 300;
+  font-display: swap;
+}
+@font-face {
+  font-family: "A2z";
+  src: url("https://cdn.jsdelivr.net/gh/projectnoonnu/2601-6@1.0/에이투지체-4Regular.woff2") format("woff2");
+  font-weight: 400;
+  font-display: swap;
+}
+@font-face {
+  font-family: "A2z";
+  src: url("https://cdn.jsdelivr.net/gh/projectnoonnu/2601-6@1.0/에이투지체-5Medium.woff2") format("woff2");
+  font-weight: 500;
+  font-display: swap;
+}
+@font-face {
+  font-family: "A2z";
+  src: url("https://cdn.jsdelivr.net/gh/projectnoonnu/2601-6@1.0/에이투지체-6SemiBold.woff2") format("woff2");
+  font-weight: 600;
+  font-display: swap;
+}
+@font-face {
+  font-family: "A2z";
+  src: url("https://cdn.jsdelivr.net/gh/projectnoonnu/2601-6@1.0/에이투지체-7Bold.woff2") format("woff2");
+  font-weight: 700;
+  font-display: swap;
+}
+@font-face {
+  font-family: "A2z";
+  src: url("https://cdn.jsdelivr.net/gh/projectnoonnu/2601-6@1.0/에이투지체-8ExtraBold.woff2") format("woff2");
+  font-weight: 800;
+  font-display: swap;
+}
+@font-face {
+  font-family: "A2z";
+  src: url("https://cdn.jsdelivr.net/gh/projectnoonnu/2601-6@1.0/에이투지체-9Black.woff2") format("woff2");
+  font-weight: 900;
+  font-display: swap;
+}
+
+/* 따뜻한 가계부 팔레트 — 모든 글자색은 배경 대비 4.5:1 이상 */
+@theme {
+  /* 본문은 A2z, 제목(font-title)은 Cafe24 써라운드 */
+  --font-sans: "A2z", "Apple SD Gothic Neo", "Malgun Gothic", "맑은 고딕", system-ui, sans-serif;
+  --font-title: "Cafe24Surround", "A2z", "Apple SD Gothic Neo", "Malgun Gothic", sans-serif;
+
+  --color-cream: #fbf5ec; /* 페이지 배경 */
+  --color-paper: #fffdf9; /* 카드 배경 */
+  --color-sand: #f3eadd; /* 탭·막대 바탕, 눌림 상태 */
+  --color-line: #eadfcf; /* 테두리 */
+  --color-ink: #3b2f27; /* 본문 글자 */
+  --color-muted: #6e5d50; /* 보조 글자 */
+  --color-faint: #a8978a; /* 입력 안내(placeholder) */
+
+  --color-brand: #b85428; /* 테라코타 포인트 */
+  --color-brand-dark: #a94a20;
+  --color-brand-tint: #f7e8d9;
+
+  --color-income: #2e7552; /* 수입: 올리브 그린 */
+  --color-income-dark: #255f43;
+  --color-income-tint: #e6f2ea;
+
+  --color-expense: #b93a2b; /* 지출: 벽돌색 */
+  --color-expense-dark: #9c2f22;
+  --color-expense-tint: #fbe7e1;
+  --color-expense-bar: #e2876b;
+}
+
+html {
+  background: var(--color-cream);
+  -webkit-tap-highlight-color: transparent;
+  -webkit-text-size-adjust: 100%;
+}
+
+body {
+  font-family: var(--font-sans);
+  color: var(--color-ink);
+}
+
+.tabular {
+  font-variant-numeric: tabular-nums;
+}
+
+/* 모바일 브라우저 기본 날짜 입력칸 높이·정렬 통일 */
+input[type="date"] {
+  min-height: 2.75rem;
+  appearance: none;
+  -webkit-appearance: none;
+}
+input[type="date"]::-webkit-date-and-time-value {
+  text-align: left;
+}
+
+/* 로딩 자리 표시 */
+@keyframes pulse-soft {
+  50% {
+    opacity: 0.55;
+  }
+}
+.skeleton {
+  border-radius: 0.375rem;
+  background: var(--color-sand);
+  animation: pulse-soft 1.4s ease-in-out infinite;
+}
+@media (prefers-reduced-motion: reduce) {
+  .skeleton {
+    animation: none;
+  }
+}

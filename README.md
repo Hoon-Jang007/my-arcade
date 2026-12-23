@@ -15,6 +15,7 @@
 | Valley Drone | 3D 게임 | [`3D-Game/index.html`](3D-Game/index.html) | 산맥 사이 계곡을 드론으로 날며 점점 작아지는 링을 통과하는 비행 게임 |
 | 우리 집 3D 투어 | 3D 월드 | [`3D_RPG/home-3d.html`](3D_RPG/home-3d.html) | 거실·주방·안방·작은방·욕실을 가구까지 배치한 3D 아파트 모형 |
 | 우리 집 3D (1단계) | 3D 월드 | [`3D_RPG/world.html`](3D_RPG/world.html) | 위 투어의 기본 구조판: 바닥·벽·창문·문·조명만 있는 버전 |
+| 클라우드 가계부 | 웹 앱 | [`my-budget/`](https://hoon-jang007.github.io/my-arcade/my-budget/) | 수입·지출을 Supabase 클라우드 DB에 저장하는 휴대폰용 가계부 (체험판) |
 | HPM 캐비닛 IO 구성 3D | 업무 도구 | [`HPM/index.html`](HPM/index.html) | IO 캐비닛 5면, IOP 슬롯 225개를 3D로 보고 슬롯별 정비이력을 기록 |
 
 ### 벽돌깨기
@@ -44,6 +45,12 @@
 - 왼쪽 방 버튼이나 숫자 키(`0` 전체, `1`~`5` 각 방)로 카메라가 그 방으로 이동합니다.
 - 기술: Three.js, OrbitControls, RoomEnvironment · 계획서는 [`3D_RPG/PLAN.md`](3D_RPG/PLAN.md)
 
+### 클라우드 가계부
+
+- 수입·지출을 적으면 Supabase에 저장돼 휴대폰과 PC에서 같은 내역을 봅니다. 월별 잔액, 카테고리별 지출, 날짜별 내역을 보여줍니다.
+- 누구나 써 볼 수 있는 체험판입니다. 실제 개인 정보는 적지 마세요.
+- 기술: Next.js, Supabase, Tailwind CSS · 소스와 다시 빌드하는 방법은 [`my-budget-supabase/README.md`](my-budget-supabase/README.md)
+
 ### HPM 캐비닛 IO 구성 3D
 
 - 캐비닛을 고르고 슬롯을 누르면 해당 카드로 이동하고 정비이력이 열립니다.
@@ -72,6 +79,8 @@ my-arcade/                         벽돌깨기
 3D-Game/                           Valley Drone
 3D_RPG/                            우리 집 3D 투어
 HPM/                               HPM 캐비닛 3D + 정비이력 서버
+my-budget/                         클라우드 가계부 (빌드된 사이트)
+my-budget-supabase/                클라우드 가계부 소스 코드 (Next.js)
 first-test/                        자기소개 페이지와 첫 실습 페이지
 ```
 
