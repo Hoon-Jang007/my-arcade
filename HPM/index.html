@@ -1,0 +1,655 @@
+<!DOCTYPE html>
+<html lang="ko">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>HPM 캐비닛 IO 구성 3D</title>
+<meta name="claude:search" content="Interactive 3D model of a row of five Honeywell TDC 3000 HPM IO cabinets, HPM-Cab.01 to 05, each with three 15-slot IOP card files and a redundant power supply. Rotate and zoom the lineup, open the glass doors, hide side panels, pick a cabinet and click any slot to fly to that card and read or add its maintenance history log; cards with history show their number in yellow on blue, and the log is kept in this browser and exports to or imports from Excel. Steel-grey control-room styling with a slot map of HLAI, AO, DI and DO modules.">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link href="https://fonts.googleapis.com/css2?family=Inter+Tight:wght@600;700&family=Inter:wght@400;500;600&display=swap" rel="stylesheet">
+<style>
+:root{color-scheme:light dark;--bg:light-dark(#d5dbe0,#16191c);--panel:light-dark(#e9edf0,#1f2327);--ink:light-dark(#0d0f11,#eef1f3);--mute:light-dark(#4a535b,#9aa4ad);--line:light-dark(#b7c0c7,#2e343a);--red:#e8251a;--hlai:#2f6fd6;--ao:#e39a17;--di:#7b57c8;--do:#d2412f}
+:root[data-theme=light]{color-scheme:light}:root[data-theme=dark]{color-scheme:dark}
+*{box-sizing:border-box;min-width:0}
+body{margin:0;background:var(--bg);color:var(--ink);font:16px/1.55 Inter,system-ui,sans-serif;overflow-x:clip}
+h1,h2{font-family:"Inter Tight",Inter,sans-serif;font-weight:700;line-height:1.05;margin:0}
+h1{font-size:clamp(28px,4vw,44px)}
+h2{font-size:18px;margin-bottom:10px}
+header{padding:20px clamp(16px,3vw,32px) 14px;display:flex;flex-wrap:wrap;gap:8px 28px;align-items:end;justify-content:space-between;border-bottom:2px solid var(--ink)}
+header p{margin:6px 0 0;color:var(--mute);max-width:62ch}
+.kpi{display:flex;gap:22px;flex-wrap:wrap}
+.kpi div{display:grid}
+.kpi b{font:700 30px/1 "Inter Tight",sans-serif}
+.kpi span{font-size:13px;color:var(--mute)}
+main{display:grid;grid-template-columns:minmax(0,1fr) 380px;min-height:calc(100vh - 120px)}
+#view{position:relative;min-height:560px;background:radial-gradient(ellipse at 50% 35%,light-dark(#f3f5f7,#262b30),light-dark(#c2cad1,#101214))}
+#view canvas{display:block;width:100%;height:100%;position:absolute;inset:0;touch-action:none}
+#load{position:absolute;inset:0;display:grid;place-items:center;color:var(--mute);font-size:15px}
+.bar{position:absolute;left:12px;top:12px;display:flex;flex-wrap:wrap;gap:6px;z-index:2;right:12px}
+button{font:600 14px Inter,sans-serif;min-height:44px;padding:0 14px;border-radius:6px;border:1px solid var(--line);background:var(--panel);color:var(--ink);cursor:pointer}
+button[aria-pressed=true]{background:var(--ink);color:var(--bg);border-color:var(--ink)}
+button:focus-visible,.cell:focus-visible{outline:3px solid var(--red);outline-offset:2px}
+#tip{position:absolute;pointer-events:none;z-index:3;background:#0d0f11;color:#fff;padding:8px 10px;border-radius:6px;font-size:13px;line-height:1.4;display:none;max-width:240px;border-left:3px solid var(--red)}
+#tip b{font-size:14px}
+aside{background:var(--panel);border-left:1px solid var(--line);padding:20px;display:grid;gap:22px;align-content:start}
+.tabs{display:grid;grid-template-columns:repeat(5,minmax(0,1fr));gap:4px;margin-bottom:12px}
+.tabs button{padding:0 4px;font-size:13px}
+.tier{display:grid;grid-template-columns:52px minmax(0,1fr);gap:8px;align-items:center;margin-bottom:8px}
+.tier>span{font:600 13px Inter;color:var(--mute)}
+.slots{display:grid;grid-template-columns:repeat(15,minmax(0,1fr));gap:2px}
+.cell{height:44px;border:0;padding:0;border-radius:3px;color:#fff;font:600 11px Inter;display:grid;place-items:end center;padding-bottom:3px;cursor:pointer;min-height:0}
+.cell.on{outline:3px solid var(--ink);outline-offset:1px}
+.HLAI{background:var(--hlai)}.AO{background:var(--ao)}.DI{background:var(--di)}.DO{background:var(--do)}
+.legend{display:grid;gap:8px;margin:0;padding:0;list-style:none}
+.legend li{display:grid;grid-template-columns:14px minmax(0,1fr) auto;gap:10px;align-items:center;font-size:14px}
+.legend i{width:14px;height:14px;border-radius:3px}
+.legend em{font-style:normal;color:var(--mute);font-size:13px}
+#detail{border-top:2px solid var(--ink);padding-top:14px}
+#detail dl{display:grid;grid-template-columns:auto minmax(0,1fr);gap:4px 14px;margin:0;font-size:14px}
+#detail dt{color:var(--mute)}
+#detail dd{margin:0;font-weight:600}
+.note{font-size:13px;color:var(--mute);margin:0}
+.cell{position:relative}
+.cell.has{background:#0a3fd0;color:#ffd400;font-weight:700;box-shadow:inset 0 0 0 2px #ffd400}
+.xl{display:flex;flex-wrap:wrap;gap:8px;align-items:center}
+.xl button{background:#1d6f42;color:#fff;border-color:#1d6f42}
+.xl button:disabled{opacity:.5;cursor:not-allowed}
+.xl .btn{display:inline-grid;place-items:center;font:600 14px Inter,sans-serif;min-height:44px;padding:0 14px;border-radius:6px;border:1px solid #1d6f42;color:#1d6f42;background:var(--panel);cursor:pointer}
+.xl .btn:focus-within,.xl .btn:hover{background:var(--bg)}
+.xl .note{flex-basis:100%}
+.mode{display:grid;gap:2px;font-size:13px;color:var(--mute);border:1px solid var(--line);border-radius:6px;padding:10px 12px;overflow-wrap:anywhere}
+.mode b{font-size:14px;color:var(--ink)}
+.mode.on{border-color:#1d6f42;border-left:4px solid #1d6f42}
+#hist[hidden]{display:none}
+#hist h2 span{font:500 14px Inter;color:var(--mute)}
+#hList{list-style:none;margin:0 0 14px;padding:0;display:grid;gap:8px;max-height:320px;overflow-y:auto}
+#hList li{background:var(--bg);border-left:3px solid var(--red);padding:8px 10px;border-radius:4px;font-size:14px}
+#hList .top{display:flex;flex-wrap:wrap;gap:4px 10px;align-items:baseline}
+#hList .top b{font-weight:600}
+#hList .top em{font-style:normal;color:var(--mute);font-size:13px}
+#hList p{margin:4px 0 0;white-space:pre-wrap;overflow-wrap:anywhere}
+#hList button{min-height:32px;padding:0 10px;font-size:13px;margin-left:auto}
+#hList .empty{border-left-color:var(--line);color:var(--mute)}
+form{display:grid;gap:8px}
+.row2{display:grid;grid-template-columns:minmax(0,1fr) minmax(0,1fr);gap:8px}
+label{display:grid;gap:3px;font-size:13px;color:var(--mute)}
+input,select,textarea{font:16px Inter,sans-serif;color:var(--ink);background:var(--bg);border:1px solid var(--line);border-radius:6px;padding:8px 10px;min-height:44px}
+textarea{min-height:80px;resize:vertical}
+input:focus-visible,select:focus-visible,textarea:focus-visible{outline:3px solid var(--red);outline-offset:1px}
+#hSave{background:var(--ink);color:var(--bg);border-color:var(--ink)}
+#hStatus{min-height:1.2em}
+@media(max-width:900px){main{grid-template-columns:minmax(0,1fr)}#view{min-height:68vh}aside{border-left:0;border-top:1px solid var(--line)}}
+</style>
+</head>
+<body>
+<header>
+  <div>
+    <h1>HPM 캐비닛 IO 구성</h1>
+    <p>HPM-Cab.01~05 5면 연결. 캐비닛마다 하단 이중화 전원 위에 15슬롯 IOP 카드파일 3단(밑에서부터 1~3단). 1·2단은 HLAI/AO 이중화 쌍, 3단은 DI/DO 단독입니다.</p>
+  </div>
+  <div class="kpi">
+    <div><b>5</b><span>캐비닛</span></div>
+    <div><b>225</b><span>IOP 슬롯</span></div>
+    <div><b>80 / 70</b><span>HLAI / AO</span></div>
+    <div><b>40 / 35</b><span>DI / DO</span></div>
+  </div>
+</header>
+<main>
+  <section id="view" aria-label="3D 캐비닛 뷰">
+    <div class="bar">
+      <button id="vFront">정면</button>
+      <button id="vIso">사선</button>
+      <button id="vSide">측면</button>
+      <button id="vRear">후면</button>
+      <button id="tDoor" aria-pressed="false">도어 열기</button>
+      <button id="tPanel" aria-pressed="false">측판 숨김</button>
+    </div>
+    <div id="load">3D 모델 불러오는 중…</div>
+    <div id="tip"></div>
+  </section>
+  <aside>
+    <div>
+      <h2>슬롯 맵</h2>
+      <div class="tabs" id="tabs"></div>
+      <div id="map"></div>
+      <p class="note">캐비닛을 고르고 슬롯을 누르면 해당 카드로 이동하고 정비이력이 열립니다. 맵의 색은 모듈 구분용이며, 3D의 IOP 전면은 모두 파란색입니다. 정비이력이 있는 IOP는 맵과 3D 모두 번호가 진한 파란 바탕에 노란 글자로 표시됩니다.</p>
+    </div>
+    <div id="mode" class="mode"></div>
+    <div class="xl">
+      <button id="xAll" type="button">전체 정비이력 엑셀</button>
+      <label class="btn" for="xIn" tabindex="0" role="button" onkeydown="if(event.key==='Enter'||event.key===' '){event.preventDefault();document.getElementById('xIn').click()}">엑셀 불러오기</label><input type="file" id="xIn" accept=".xlsx,.xls" hidden>
+      <span class="note" id="xStatus" role="status"></span>
+      
+    </div>
+    <ul class="legend">
+      <li><i class="HLAI"></i>HLAI · High Level Analog Input<em>16 ch</em></li>
+      <li><i class="AO"></i>AO · Analog Output<em>16 ch</em></li>
+      <li><i class="DI"></i>DI · Digital Input<em>32 ch</em></li>
+      <li><i class="DO"></i>DO · Digital Output<em>32 ch</em></li>
+    </ul>
+    <div id="detail">
+      <h2 id="dTitle">전원부</h2>
+      <dl id="dList">
+        <dt>구성</dt><dd>캐비닛별 Power Supply A / B 이중화</dd>
+        <dt>위치</dt><dd>각 캐비닛 하단</dd>
+        <dt>출력</dt><dd>+24 VDC 카드파일 공급</dd>
+      </dl>
+    </div>
+    <section id="hist" hidden aria-label="정비이력">
+      <h2>정비이력 <span id="hCount"></span></h2>
+      <div class="xl" style="margin-bottom:10px"><button id="xOne" type="button">이 IOP 이력 엑셀</button></div>
+      <ul id="hList"></ul>
+      <form id="hForm">
+        <div class="row2">
+          <label>작업일<input type="date" id="hDate" required></label>
+          <label>구분<select id="hKind"><option>점검</option><option>교체</option><option>수리</option><option>설정변경</option><option>기타</option></select></label>
+        </div>
+        <label>작업자<input id="hWho" maxlength="40" autocomplete="name"></label>
+        <label>내용<textarea id="hDesc" maxlength="2000" required placeholder="예: Status LED 적색 점등, 동일 모델 예비품으로 교체 후 정상"></textarea></label>
+        <button id="hSave" type="submit">이력 저장</button>
+        <p class="note" id="hStatus" role="status"></p>
+      </form>
+    </section>
+    <p class="note">외형은 HPM IOP 캐비닛의 일반적인 형태를 참고한 모형이며 치수는 근사값입니다.</p>
+  </aside>
+</main>
+
+<script src="https://cdnjs.cloudflare.com/ajax/libs/xlsx/0.18.5/xlsx.full.min.js" defer></script>
+<script type="importmap">
+{"imports":{"three":"https://cdn.jsdelivr.net/npm/three@0.160.0/build/three.module.js","three/addons/":"https://cdn.jsdelivr.net/npm/three@0.160.0/examples/jsm/"}}
+</script>
+<script type="module">
+import * as THREE from 'three';
+import {OrbitControls} from 'three/addons/controls/OrbitControls.js';
+{
+const TYPES={HLAI:{n:'High Level Analog Input',ch:'16 ch'},AO:{n:'Analog Output',ch:'16 ch'},DI:{n:'Digital Input',ch:'32 ch'},DO:{n:'Digital Output',ch:'32 ch'}};
+// 밑에서부터 1단 ~ 3단. 전원부 위(Z0)부터 팬 아래(Z1)까지를 3등분
+const Z0=0.42,Z1=1.84,ZH=(Z1-Z0)/3,ZONE=i=>Z0+ZH*(i+0.5);
+const TIERS=[
+  {name:'1단',role:'A (Primary)',tag:'A',y:ZONE(0),slots:s=>s<=8?'HLAI':'AO'},
+  {name:'2단',role:'B (Redundant)',tag:'B',y:ZONE(1),slots:s=>s<=8?'HLAI':'AO'},
+  {name:'3단',role:'단독 (Non-redundant)',tag:'—',y:ZONE(2),slots:s=>s<=8?'DI':'DO'}
+];
+const NCAB=5,W=0.8,H=2.1,D=0.8;
+const CABS=Array.from({length:NCAB},(_,i)=>({name:`HPM-Cab.0${i+1}`,x:(i-(NCAB-1)/2)*W}));
+const $=id=>document.getElementById(id);
+let curCab=0;
+
+/* ---------- slot map ---------- */
+$('tabs').innerHTML=CABS.map((c,i)=>`<button id="tab${i}" data-c="${i}" aria-pressed="${i===0}">Cab.0${i+1}</button>`).join('');
+function drawMap(){
+  $('map').innerHTML=[2,1,0].map(ti=>{const t=TIERS[ti];return `<div class="tier"><span>${t.name}</span><div class="slots">${
+    Array.from({length:15},(_,i)=>{const s=i+1,ty=t.slots(s);return `<button class="cell ${ty}" id="c${ti}-${s}" data-t="${ti}" data-s="${s}" aria-label="${CABS[curCab].name} ${t.name} ${s}번 ${ty}">${s}</button>`}).join('')}</div></div>`}).join('');
+  markHas();
+}
+/* ---------- 정비이력 ---------- */
+const hist={};               // key "ci-ti-s" -> [entries]
+let db=null,curSel=null,histReady=false,built=false;
+const keyOf=(ci,ti,s)=>`${ci}-${ti}-${s}`;
+const esc=v=>String(v??'').replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
+function markHas(){
+  for(let ti=0;ti<3;ti++)for(let s=1;s<=15;s++){const el=document.getElementById(`c${ti}-${s}`);if(el)el.classList.toggle('has',!!hist[keyOf(curCab,ti,s)]?.length)}
+  if(!built)return;
+  for(const k in cards){const c=cards[k],has=!!hist[k]?.length;if(c.has===has)continue;c.has=has;
+    const m=c.face.material.slice();m[4]=cardFaceMat(c.info.type,c.info.s,c.tag,has);c.face.material=m}
+}
+/* ---------- 저장소: 로컬 DB 서버(server.js) 또는 브라우저 ---------- */
+// server.js로 열면  → PC의 SQLite DB(data/hpm_history.db) + 엑셀 파일(data/HPM_정비이력.xlsx)에 저장
+// 그 외(claude.ai 등) → 이 브라우저(localStorage)에 저장
+const LS='hpm-maint-history-v1',LS_MIG='hpm-maint-migrated-v1';
+let entries=[],lsOK=true,mode='browser',dl=null,serverInfo=null;
+histReady=true;
+function today(){const d=new Date(),p=n=>String(n).padStart(2,'0');return `${d.getFullYear()}-${p(d.getMonth()+1)}-${p(d.getDate())}`}
+const hStatus=t=>document.getElementById('hStatus').textContent=t;
+const xStatus=t=>document.getElementById('xStatus').textContent=t;
+const ymd=()=>today().replaceAll('-','');
+const newId=()=>Date.now().toString(36)+Math.random().toString(36).slice(2,8);
+const sig=e=>[e.key,e.date,e.kind,e.worker,e.desc].join('|');
+
+async function api(path,opt={}){
+  const r=await fetch(path,{headers:{'Content-Type':'application/json'},...opt});
+  const j=await r.json().catch(()=>null);
+  if(!r.ok||!j)throw new Error(j?.error||('HTTP '+r.status));
+  return j;
+}
+function loadBrowser(){try{const a=JSON.parse(localStorage.getItem(LS)||'[]');entries=Array.isArray(a)?a.filter(v=>v&&typeof v.key==='string'):[]}catch{lsOK=false;entries=[]}}
+function saveBrowser(){try{localStorage.setItem(LS,JSON.stringify(entries));lsOK=true;return true}catch{lsOK=false;return false}}
+function applyServer(j){entries=j.entries||[];serverInfo=j;if(j.excelError)xStatus('엑셀 파일을 갱신하지 못했습니다 (Excel에서 열려 있으면 닫아 주세요). DB에는 저장됐습니다.')}
+
+function rebuild(){
+  for(const k in hist)delete hist[k];
+  for(const v of entries)(hist[v.key]||=[]).push(v);
+  for(const k in hist)hist[k].sort((a,b)=>String(b.date).localeCompare(String(a.date))||(b.at||0)-(a.at||0));
+  markHas();renderHist();
+}
+function renderHist(){
+  const box=document.getElementById('hist');
+  if(!curSel){box.hidden=true;return}
+  box.hidden=false;
+  const list=hist[keyOf(curSel.ci,curSel.ti,curSel.s)]||[];
+  document.getElementById('hCount').textContent=`${list.length}건`;
+  document.getElementById('hList').innerHTML=list.length?list.map(e=>`<li><div class="top"><b>${esc(e.date)}</b><span>${esc(e.kind)}</span><em>${esc(e.worker||'작업자 미기재')}</em><button type="button" data-del="${esc(e.id)}">삭제</button></div><p>${esc(e.desc)}</p></li>`).join('')
+    :`<li class="empty">등록된 정비이력이 없습니다.</li>`;
+}
+function showMode(){
+  const m=document.getElementById('mode');
+  if(mode==='server'){m.className='mode on';m.innerHTML=`<b>로컬 DB 연결됨</b><span>SQLite: ${esc(serverInfo?.dbFile||'')}</span><span>엑셀: ${esc(serverInfo?.xlsxFile||'')}</span>`}
+  else{m.className='mode';m.innerHTML=`<b>브라우저 저장 모드</b><span>PC의 DB·엑셀 파일에 저장하려면 HPM 폴더의 start.bat으로 여세요.</span>`}
+}
+
+/* 삭제 */
+document.getElementById('hList').addEventListener('click',async e=>{
+  const b=e.target.closest('button[data-del]');if(!b)return;
+  if(b.dataset.armed!=='1'){b.dataset.armed='1';b.textContent='삭제 확인';setTimeout(()=>{if(b.isConnected){b.dataset.armed='';b.textContent='삭제'}},4000);return}
+  b.disabled=true;
+  try{
+    if(mode==='server')applyServer(await api('/api/history/'+encodeURIComponent(b.dataset.del),{method:'DELETE'}));
+    else{entries=entries.filter(v=>v.id!==b.dataset.del);saveBrowser()}
+    rebuild();hStatus('이력을 삭제했습니다.');
+  }catch(err){b.disabled=false;hStatus('삭제하지 못했습니다: '+err.message)}
+});
+/* 저장 */
+document.getElementById('hForm').addEventListener('submit',async e=>{
+  e.preventDefault();
+  if(!curSel)return;
+  const f=id=>document.getElementById(id);
+  const desc=f('hDesc').value.trim();if(!desc){f('hDesc').focus();return}
+  const t=TIERS[curSel.ti];
+  const rec={id:newId(),ci:curSel.ci,ti:curSel.ti,s:curSel.s,key:keyOf(curSel.ci,curSel.ti,curSel.s),cab:CABS[curSel.ci].name,tier:t.name,type:t.slots(curSel.s),
+    date:f('hDate').value||today(),kind:f('hKind').value,worker:f('hWho').value.trim(),desc,at:Date.now()};
+  const btn=f('hSave');btn.disabled=true;
+  try{
+    if(mode==='server'){applyServer(await api('/api/history',{method:'POST',body:JSON.stringify(rec)}));hStatus('PC의 DB와 엑셀 파일에 저장했습니다.')}
+    else{entries.push(rec);hStatus(saveBrowser()?'이 브라우저에 저장했습니다.':'브라우저 저장소를 쓸 수 없어 이 창을 닫으면 사라집니다.')}
+    f('hDesc').value='';rebuild();
+  }catch(err){hStatus('저장하지 못했습니다: '+err.message)}
+  finally{btn.disabled=false}
+});
+document.getElementById('hDate').value=today();
+addEventListener('storage',e=>{if(mode==='browser'&&e.key===LS){loadBrowser();rebuild()}});
+
+/* 엑셀 내보내기 */
+function xlsxRows(list){return list.map(e=>({'캐비닛':e.cab||CABS[e.ci]?.name||'','단':e.tier||TIERS[e.ti]?.name||'','슬롯':e.s,'모듈':e.type||'','이중화':TIERS[e.ti]?.role||'',
+  '작업일':e.date||'','구분':e.kind||'','작업자':e.worker||'','내용':e.desc||'','등록시각':e.at?new Date(e.at).toLocaleString('ko-KR'):''}))}
+async function exportXlsx(list,fname,statusFn,key){
+  if(!list.length){statusFn('내보낼 정비이력이 없습니다.');return}
+  if(mode==='server'){location.href='/api/export.xlsx?'+new URLSearchParams(key?{key,name:fname}:{name:fname});statusFn(`${list.length}건을 엑셀로 내려받습니다.`);return}
+  if(!window.XLSX){statusFn('엑셀 모듈을 불러오는 중입니다. 잠시 후 다시 눌러 주세요.');return}
+  const ws=XLSX.utils.json_to_sheet(xlsxRows(list));
+  ws['!cols']=[12,6,6,8,18,12,10,12,60,22].map(wch=>({wch}));ws['!autofilter']={ref:ws['!ref']};
+  const wb=XLSX.utils.book_new();XLSX.utils.book_append_sheet(wb,ws,'정비이력');
+  const buf=XLSX.write(wb,{bookType:'xlsx',type:'array'});
+  if(dl){
+    try{await dl.save({filename:fname,data:buf});statusFn(`${list.length}건을 엑셀로 저장했습니다.`)}
+    catch(err){statusFn(err?.code==='declined'?'저장을 취소했습니다.':err?.code==='rate_limited'?'잠시 후 다시 시도해 주세요.':'파일을 저장하지 못했습니다.')}
+  }else{
+    const a=document.createElement('a');a.href=URL.createObjectURL(new Blob([buf],{type:'application/vnd.openxmlformats-officedocument.spreadsheetml.sheet'}));a.download=fname;a.click();
+    setTimeout(()=>URL.revokeObjectURL(a.href),5000);statusFn(`${list.length}건을 엑셀로 내려받습니다.`);
+  }
+}
+const allEntries=()=>Object.values(hist).flat().sort((a,b)=>(a.ci-b.ci)||(a.ti-b.ti)||(a.s-b.s)||String(b.date).localeCompare(String(a.date)));
+document.getElementById('xAll').addEventListener('click',()=>exportXlsx(allEntries(),`HPM_정비이력_전체_${ymd()}.xlsx`,xStatus));
+document.getElementById('xOne').addEventListener('click',()=>{
+  if(!curSel)return;const k=keyOf(curSel.ci,curSel.ti,curSel.s),t=TIERS[curSel.ti];
+  exportXlsx(hist[k]||[],`${CABS[curSel.ci].name}_${t.name}_${curSel.s}번_${t.slots(curSel.s)}_정비이력_${ymd()}.xlsx`,hStatus,k);
+});
+
+/* 엑셀 불러오기 */
+document.getElementById('xIn').addEventListener('change',async e=>{
+  const file=e.target.files?.[0];e.target.value='';if(!file)return;
+  if(!window.XLSX){xStatus('엑셀 모듈을 불러오는 중입니다. 잠시 후 다시 시도해 주세요.');return}
+  try{
+    const wb=XLSX.read(await file.arrayBuffer(),{cellDates:true});
+    const rows=XLSX.utils.sheet_to_json(wb.Sheets[wb.SheetNames[0]],{raw:false,dateNF:'yyyy-mm-dd',defval:''});
+    const have=new Set(entries.map(sig)),add=[];let dup=0,bad=0;
+    for(const r of rows){
+      const ci=CABS.findIndex(c=>c.name===String(r['캐비닛']).trim()),ti=TIERS.findIndex(t=>t.name===String(r['단']).trim()),s=parseInt(r['슬롯'],10);
+      const desc=String(r['내용']||'').trim();
+      if(ci<0||ti<0||!(s>=1&&s<=15)||!desc){bad++;continue}
+      const t=TIERS[ti];
+      const v={id:newId(),ci,ti,s,key:keyOf(ci,ti,s),cab:CABS[ci].name,tier:t.name,type:t.slots(s),
+        date:String(r['작업일']||'').trim().slice(0,10)||today(),kind:String(r['구분']||'기타').trim(),worker:String(r['작업자']||'').trim(),desc,at:Date.now()};
+      if(have.has(sig(v))){dup++;continue}
+      have.add(sig(v));add.push(v);
+    }
+    if(add.length){
+      if(mode==='server')applyServer(await api('/api/import',{method:'POST',body:JSON.stringify(add)}));
+      else{entries.push(...add);saveBrowser()}
+    }
+    rebuild();
+    xStatus(`${add.length}건 추가${dup?`, 중복 ${dup}건 건너뜀`:''}${bad?`, 형식 오류 ${bad}건`:''}.`);
+  }catch(err){xStatus('엑셀 파일을 불러오지 못했습니다: '+err.message)}
+});
+
+/* 시작 */
+(async()=>{
+  try{
+    if(/^https?:$/.test(location.protocol)&&/^(localhost|127\.0\.0\.1|\[::1\])$/.test(location.hostname)){
+      applyServer(await api('/api/history'));mode='server';
+    }
+  }catch{}
+  if(mode==='browser'){
+    loadBrowser();
+    if(!lsOK)hStatus('브라우저 저장소를 쓸 수 없습니다. 입력한 이력은 이 창을 닫으면 사라집니다.');
+    try{dl=await window.claude?.use?.('downloads')}catch{dl=null}
+  }
+  showMode();rebuild();
+  // claude.ai에서: 이전 공유 저장소에 있던 이력을 이 브라우저로 1회 가져오기
+  if(mode==='browser'&&window.claude){
+    try{if(!lsOK||localStorage.getItem(LS_MIG))return}catch{return}
+    let db=null;try{db=await window.claude.use('db')}catch{}
+    if(!db)return;
+    try{
+      const snap=await db.collection('history').get();
+      if(snap.metadata.fromCache)return;
+      const ids=new Set(entries.map(v=>v.id));let n=0;
+      for(const d of snap.docs){const v=d.data();if(!v||typeof v.key!=='string'||ids.has(d.id))continue;entries.push({...v,id:d.id});n++}
+      if(n)saveBrowser();
+      localStorage.setItem(LS_MIG,'1');
+      if(n){rebuild();xStatus(`이전에 저장된 이력 ${n}건을 가져왔습니다.`)}
+    }catch{}
+  }
+})();
+drawMap();
+
+/* ---------- scene ---------- */
+const view=$('view');
+const renderer=new THREE.WebGLRenderer({antialias:true,alpha:true});
+renderer.setPixelRatio(Math.min(devicePixelRatio,2));
+renderer.outputColorSpace=THREE.SRGBColorSpace;
+renderer.shadowMap.enabled=true;
+renderer.shadowMap.type=THREE.PCFSoftShadowMap;
+view.appendChild(renderer.domElement);
+$('load').remove();
+
+const scene=new THREE.Scene();
+const camera=new THREE.PerspectiveCamera(35,1,0.05,80);
+camera.position.set(3.6,2.3,5.6);
+const controls=new OrbitControls(camera,renderer.domElement);
+controls.target.set(0,1.0,0);
+controls.enableDamping=true;
+controls.minDistance=0.4;controls.maxDistance=14;
+controls.maxPolarAngle=Math.PI*0.52;
+
+scene.add(new THREE.HemisphereLight(0xffffff,0x5a6066,1.1));
+const key=new THREE.DirectionalLight(0xffffff,1.6);
+key.position.set(3,5,4.5);key.castShadow=true;
+key.shadow.mapSize.set(2048,2048);
+Object.assign(key.shadow.camera,{left:-4,right:4,top:4,bottom:-2});
+scene.add(key);
+const fill=new THREE.DirectionalLight(0xdfe8ff,0.6);fill.position.set(-4,2,-3);scene.add(fill);
+
+const floor=new THREE.Mesh(new THREE.CircleGeometry(8,64),new THREE.MeshStandardMaterial({color:0x9aa3aa,roughness:0.9}));
+floor.rotation.x=-Math.PI/2;floor.receiveShadow=true;scene.add(floor);
+const grid=new THREE.GridHelper(16,80,0x7f888f,0x8b949b);grid.position.y=0.001;grid.material.transparent=true;grid.material.opacity=0.35;scene.add(grid);
+
+/* ---------- helpers ---------- */
+function tex(w,h,draw){const c=document.createElement('canvas');c.width=w;c.height=h;const g=c.getContext('2d');draw(g,w,h);const t=new THREE.CanvasTexture(c);t.colorSpace=THREE.SRGBColorSpace;t.anisotropy=renderer.capabilities.getMaxAnisotropy();return t}
+const M=(color,o={})=>new THREE.MeshStandardMaterial({color,roughness:0.55,metalness:0.25,...o});
+const geoCache={};
+function box(w,h,d,mat,x,y,z,parent){const k=w+'|'+h+'|'+d;const m=new THREE.Mesh(geoCache[k]||(geoCache[k]=new THREE.BoxGeometry(w,h,d)),mat);m.position.set(x,y,z);m.castShadow=true;m.receiveShadow=true;parent.add(m);return m}
+function plate(text,sub,w,h,x,y,z,parent,bg='#0d0f11',fg='#ffffff'){
+  const t=tex(512,Math.round(512*h/w),(g,cw,ch)=>{g.fillStyle=bg;g.fillRect(0,0,cw,ch);g.fillStyle=fg;g.textAlign='center';g.textBaseline='middle';
+    g.font=`700 ${Math.round(ch*(sub?0.42:0.6))}px "Inter Tight",Inter,sans-serif`;g.fillText(text,cw/2,sub?ch*0.38:ch/2);
+    if(sub){g.globalAlpha=0.75;g.font=`500 ${Math.round(ch*0.26)}px Inter,sans-serif`;g.fillText(sub,cw/2,ch*0.76)}});
+  const m=new THREE.Mesh(new THREE.PlaneGeometry(w,h),new THREE.MeshStandardMaterial({map:t,roughness:0.5}));m.position.set(x,y,z);parent.add(m);return m}
+const pick=[];
+
+/* ---------- shared materials & textures ---------- */
+const paint=M(0xc4c8c6,{roughness:0.62,metalness:0.15});
+const darkSteel=M(0x3b4045,{roughness:0.5,metalness:0.5});
+const zinc=M(0xa9afb3,{roughness:0.35,metalness:0.7});
+const plinthMat=M(0x1d1f21,{roughness:0.8});
+const pcbMat=M(0x1f5a35,{roughness:0.7,metalness:0.1});
+const sideMat=M(0x1d4f9e,{roughness:0.45,metalness:0.35});
+const backplaneMat=M(0x184a2b,{roughness:0.7});
+const holeTex=tex(32,1024,(g,w,h)=>{g.fillStyle='#b3b8bc';g.fillRect(0,0,w,h);g.fillStyle='#2a2d30';for(let y=6;y<h;y+=11)g.fillRect(12,y,8,6)});
+const holeMat=new THREE.MeshStandardMaterial({map:holeTex,roughness:0.4,metalness:0.6});
+const ductMat=new THREE.MeshStandardMaterial({roughness:0.7,map:tex(512,64,(g,w,h)=>{g.fillStyle='#8e959b';g.fillRect(0,0,w,h);g.fillStyle='#5f666c';for(let x=8;x<w;x+=24)g.fillRect(x,10,12,h-20)})});
+const zoneMat=M(0x9ea5aa,{roughness:0.5,metalness:0.5});
+const fanMat=new THREE.MeshStandardMaterial({roughness:0.6,map:tex(512,96,(g,w,h)=>{g.fillStyle='#2b2f33';g.fillRect(0,0,w,h);for(const cx of[96,256,416]){g.fillStyle='#14171a';g.beginPath();g.arc(cx,h/2,40,0,7);g.fill();g.strokeStyle='#6b7278';g.lineWidth=3;for(let r=10;r<40;r+=8){g.beginPath();g.arc(cx,h/2,r,0,7);g.stroke()}}})});
+const louvMat=new THREE.MeshStandardMaterial({roughness:0.6,map:tex(256,64,(g,w,h)=>{g.fillStyle='#c4c8c6';g.fillRect(0,0,w,h);g.fillStyle='#55595c';for(let x=12;x<w-8;x+=16)g.fillRect(x,14,8,h-28)})});
+const glassMat=new THREE.MeshPhysicalMaterial({color:0x9fb2bf,roughness:0.05,metalness:0,transparent:true,opacity:0.18,clearcoat:1});
+const slotStripMat=new THREE.MeshStandardMaterial({roughness:0.6,map:tex(1024,48,(g,w,h)=>{g.fillStyle='#e4e7e9';g.fillRect(0,0,w,h);g.fillStyle='#111';g.font='600 26px Inter,sans-serif';g.textAlign='center';g.textBaseline='middle';
+  const inner=w*0.45/0.483,off=(w-inner)/2;for(let s=1;s<=15;s++)g.fillText(String(s),off+inner*(s-0.5)/15,h/2+1)})});
+
+/* IOP 전면: 모두 파란색 */
+const PITCH=0.03,FILE_H=0.30,FRONT=0.305;
+const faceCache={};
+function cardFaceMat(type,slot,tag,has=false){
+  const k=type+slot+tag+has;if(faceCache[k])return faceCache[k];
+  const map=tex(96,960,(g,w,h)=>{
+    const gr=g.createLinearGradient(0,0,w,0);gr.addColorStop(0,'#174a9c');gr.addColorStop(0.5,'#2a6fd8');gr.addColorStop(1,'#174a9c');
+    g.fillStyle=gr;g.fillRect(0,0,w,h);
+    for(const y of[0,h-74]){g.fillStyle='#9aa0a6';g.fillRect(6,y+6,w-12,62);g.fillStyle='#5b6167';g.fillRect(18,y+24,w-36,26)}
+    g.fillStyle='#0b0c0d';g.fillRect(20,96,w-40,92);
+    g.fillStyle='#e6eefb';g.font='600 15px Inter,sans-serif';g.textAlign='center';g.fillText('STATUS',w/2,212);
+    g.fillStyle='rgba(255,255,255,.14)';g.fillRect(10,236,w-20,440);
+    g.save();g.translate(w/2,456);g.rotate(-Math.PI/2);g.fillStyle='#fff';g.font='700 58px "Inter Tight",Inter,sans-serif';g.textAlign='center';g.textBaseline='middle';g.fillText(type,0,0);g.restore();
+    if(has){g.fillStyle='#ffd400';g.fillRect(6,694,w-12,80);g.fillStyle='#0a3fd0';g.fillRect(11,699,w-22,70)}
+    g.fillStyle=has?'#ffd400':'#fff';g.font='700 44px "Inter Tight",Inter,sans-serif';g.textAlign='center';g.fillText(String(slot),w/2,748);
+    g.fillStyle='#d4e1f6';g.font='600 26px Inter,sans-serif';g.fillText(tag,w/2,800);
+    g.fillStyle='#c9ced2';for(const y of[84,h-86]){g.beginPath();g.arc(w/2,y,6,0,7);g.fill()}
+  });
+  return faceCache[k]=new THREE.MeshStandardMaterial({map,roughness:0.45,metalness:0.3});
+}
+/* 전원 모듈 전면 (높이 1/2) */
+const psuMat={};
+for(const id of['A','B'])psuMat[id]=new THREE.MeshStandardMaterial({roughness:0.5,metalness:0.2,map:tex(440,400,(g,w,h)=>{
+  g.fillStyle='#c9cdcf';g.fillRect(0,0,w,h);g.strokeStyle='#8c9296';g.lineWidth=4;g.strokeRect(6,6,w-12,h-12);
+  g.fillStyle='#0d0f11';g.font='700 34px "Inter Tight",Inter,sans-serif';g.textAlign='left';g.fillText('POWER SUPPLY',28,56);
+  g.fillStyle='#e8251a';g.font='700 52px "Inter Tight",Inter,sans-serif';g.fillText(id,330,60);
+  g.fillStyle='#0d0f11';g.font='500 19px Inter,sans-serif';g.fillText('120/240 VAC → +24 VDC',28,90);
+  [['AC IN','#2bff5c'],['DC OUT','#2bff5c'],['BATT','#ffb020'],['ALARM','#3a1410']].forEach(([n,c],i)=>{const x=40+(i%2)*130,y=130+Math.floor(i/2)*44;
+    g.fillStyle='#111';g.beginPath();g.arc(x,y,13,0,7);g.fill();g.fillStyle=c;g.beginPath();g.arc(x,y,9,0,7);g.fill();g.fillStyle='#111';g.font='600 19px Inter,sans-serif';g.fillText(n,x+22,y+7)});
+  g.fillStyle='#1b1d1f';g.fillRect(320,110,90,100);g.fillStyle='#e8251a';g.fillRect(338,124,54,40);g.fillStyle='#555';g.fillRect(338,164,54,34);
+  g.fillStyle='#4a5055';for(let y=240;y<h-30;y+=22)for(let x=30;x<w-30;x+=62)g.fillRect(x,y,48,10);
+})});
+
+/* ---------- build one cabinet ---------- */
+const hinges=[],sidePanels=[],backs=[],cards={},leds=[],rotors=[];
+/* 상부 팬: 2쌍(Pair A·B, 팬 4개)이 하나의 팬 어셈블리로 구성 */
+const FAN_Y=1.92,FAN_H=0.12;
+const fanFaceMat={};
+for(const id of['A','B'])fanFaceMat[id]=new THREE.MeshStandardMaterial({transparent:true,roughness:0.5,map:tex(256,128,(g,w,h)=>{
+  g.clearRect(0,0,w,h);g.fillStyle='#e8ecef';g.fillRect(0,h-26,w,26);g.fillStyle='#0d0f11';g.font='700 18px Inter,sans-serif';g.textAlign='center';
+  g.fillText('FAN PAIR '+id,w/2,h-7);g.fillStyle='#2bff5c';g.beginPath();g.arc(w-18,h-13,6,0,7);g.fill()})});
+const bladeGeo=new THREE.BoxGeometry(0.036,0.012,0.002);
+const hubGeo=new THREE.CylinderGeometry(0.012,0.012,0.012,20);
+const ringGeo=new THREE.TorusGeometry(0.043,0.004,10,40);
+const guardGeo=new THREE.TorusGeometry(0.03,0.0015,6,32);
+function buildFans(ci,cab){
+  const f=new THREE.Group();f.position.y=FAN_Y;cab.add(f);
+  box(0.483,FAN_H,0.25,fanMat,0,0,0.18,f);                          // housing
+  box(0.483,FAN_H,0.006,darkSteel,0,0,0.303,f);                     // front plate
+  box(0.006,FAN_H-0.01,0.01,zinc,0,0,0.31,f);                       // 쌍 사이 칸막이
+  [['A',-1],['B',1]].forEach(([id,side])=>{
+    for(const dx of[0.064,0.17]){
+      const x=side*dx;
+      const ring=new THREE.Mesh(ringGeo,zinc);ring.position.set(x,0.012,0.31);f.add(ring);
+      const g2=new THREE.Mesh(guardGeo,zinc);g2.position.set(x,0.012,0.315);f.add(g2);
+      const rot=new THREE.Group();rot.position.set(x,0.012,0.308);f.add(rot);
+      const hub=new THREE.Mesh(hubGeo,plinthMat);hub.rotation.x=Math.PI/2;rot.add(hub);
+      for(let b=0;b<5;b++){const bl=new THREE.Mesh(bladeGeo,M(0x202326,{roughness:0.6}));const a=b/5*Math.PI*2;
+        bl.position.set(Math.cos(a)*0.024,Math.sin(a)*0.024,0);bl.rotation.set(0.35,0,a);rot.add(bl)}
+      rotors.push({g:rot,v:14+Math.random()*3});
+    }
+    const lab=new THREE.Mesh(new THREE.PlaneGeometry(0.2,0.1),fanFaceMat[id]);lab.position.set(side*0.117,0.003,0.3065);f.add(lab);
+    const hitPlane=new THREE.Mesh(new THREE.PlaneGeometry(0.235,FAN_H),new THREE.MeshBasicMaterial({visible:false}));
+    hitPlane.position.set(side*0.12,0,0.32);hitPlane.userData={kind:'fan',ci,id};f.add(hitPlane);pick.push(hitPlane);
+  });
+}
+function buildCab(ci){
+  const c=CABS[ci];
+  const cab=new THREE.Group();cab.position.x=c.x;scene.add(cab);
+  box(W,0.1,D,plinthMat,0,0.05,0,cab);
+  box(W,0.04,D,paint,0,H-0.02,0,cab);
+  box(W,0.03,D,paint,0,0.115,0,cab);
+  for(const sx of[-1,1])for(const sz of[-1,1])box(0.04,H-0.1,0.04,paint,sx*(W/2-0.02),0.1+(H-0.1)/2,sz*(D/2-0.02),cab);
+  for(const y of[0.13,H-0.05])for(const sz of[-1,1])box(W-0.08,0.04,0.04,paint,0,y,sz*(D/2-0.02),cab);
+  backs.push(box(W-0.04,H-0.14,0.015,paint,0,0.1+(H-0.14)/2,-D/2+0.01,cab));
+  // 끝단 캐비닛만 측판
+  if(ci===0)sidePanels.push(box(0.015,H-0.14,D-0.04,paint,-(W/2-0.006),0.1+(H-0.14)/2,0,cab));
+  if(ci===NCAB-1)sidePanels.push(box(0.015,H-0.14,D-0.04,paint,W/2-0.006,0.1+(H-0.14)/2,0,cab));
+  // 19" rails
+  const railX=0.483/2+0.004;
+  for(const sx of[-1,1]){
+    for(const z of[0.30,-0.02])box(0.016,H-0.25,0.02,zinc,sx*railX,0.13+(H-0.25)/2,z,cab);
+    const s=new THREE.Mesh(new THREE.PlaneGeometry(0.012,H-0.27),holeMat);s.position.set(sx*railX,0.13+(H-0.25)/2,0.311);cab.add(s);
+  }
+  // card files
+  TIERS.forEach((t,ti)=>{
+    const f=new THREE.Group();f.position.y=t.y;cab.add(f);
+    box(0.483,0.012,0.29,zinc,0,FILE_H/2-0.006,0.16,f);
+    box(0.483,0.012,0.29,zinc,0,-FILE_H/2+0.006,0.16,f);
+    for(const sx of[-1,1])box(0.008,FILE_H,0.29,zinc,sx*0.2375,0,0.16,f);
+    box(0.47,FILE_H-0.02,0.008,backplaneMat,0,0,0.02,f);
+    const st=new THREE.Mesh(new THREE.PlaneGeometry(0.483,0.022),slotStripMat);st.position.set(0,FILE_H/2-0.011,FRONT+0.004);f.add(st);
+    for(let s=1;s<=15;s++){
+      const type=t.slots(s),x=-0.225+PITCH*(s-0.5);
+      const g=new THREE.Group();g.position.set(x,-0.006,0);f.add(g);
+      box(0.003,0.24,0.26,pcbMat,0,0,0.165,g);
+      const face=new THREE.Mesh(geoCache.face||(geoCache.face=new THREE.BoxGeometry(0.0285,0.25,0.01)),[sideMat,sideMat,sideMat,sideMat,cardFaceMat(type,s,t.tag),sideMat]);
+      face.position.set(0,0,FRONT-0.005);face.castShadow=true;g.add(face);
+      const led=new THREE.Mesh(geoCache.led||(geoCache.led=new THREE.BoxGeometry(0.008,0.006,0.003)),new THREE.MeshStandardMaterial({color:0x103018,emissive:0x2bff5c,emissiveIntensity:1.4}));
+      led.position.set(0,0.09,FRONT+0.0015);g.add(led);leds.push({m:led,ph:Math.random()*6.28,rate:0.6+Math.random()*1.8});
+      const info={kind:'card',ci,ti,s,type};
+      face.userData=info;pick.push(face);
+      cards[ci+'-'+ti+'-'+s]={g,info,face,tag:t.tag,has:false};
+    }
+    plate(t.name,t.role.split(' ')[0],0.06,0.035,-0.33,t.y+0.11,0.315,cab);
+  });
+  // 3분할 구역: 경계마다 칸막이 + 케이블 덕트
+  for(let i=0;i<=3;i++){const y=Z0+ZH*i;box(W-0.08,0.006,D-0.12,zoneMat,0,y,0,cab);box(0.62,0.04,0.08,ductMat,0,y+0.023,0.27,cab)}
+  // power supply (높이 1/2)
+  const ps=new THREE.Group();ps.position.y=0.30;cab.add(ps);
+  box(0.483,0.20,0.30,darkSteel,0,0,0.15,ps);
+  ['A','B'].forEach((id,i)=>{
+    const x=(i?1:-1)*0.112;
+    const m=new THREE.Mesh(geoCache.psu||(geoCache.psu=new THREE.BoxGeometry(0.21,0.19,0.012)),[sideMat,sideMat,sideMat,sideMat,psuMat[id],sideMat]);
+    m.material=[darkSteel,darkSteel,darkSteel,darkSteel,psuMat[id],darkSteel];
+    m.position.set(x,0,0.309);m.castShadow=true;ps.add(m);
+    m.userData={kind:'psu',ci,id};pick.push(m);
+    box(0.012,0.12,0.02,zinc,x+(i?0.092:-0.092),0,0.325,ps);   // handle
+  });
+  plate('PS','이중화',0.06,0.035,-0.33,0.30,0.315,cab);
+  buildFans(ci,cab);
+  // cabinet name on top frame (visible with door open)
+  plate(c.name,null,0.24,0.045,0,H-0.09,0.39,cab);
+  // door
+  const hinge=new THREE.Group();hinge.position.set(-W/2,0,D/2+0.012);cab.add(hinge);
+  const DW=W-0.01,DH=H-0.14,dy=0.1+DH/2;
+  box(0.06,DH,0.022,paint,0.03,dy,0,hinge);
+  box(0.06,DH,0.022,paint,DW-0.03,dy,0,hinge);
+  box(DW,0.08,0.022,paint,DW/2,0.1+DH-0.04,0,hinge);
+  box(DW,0.08,0.022,paint,DW/2,0.14,0,hinge);
+  const glass=new THREE.Mesh(new THREE.BoxGeometry(DW-0.12,DH-0.16,0.006),glassMat);glass.position.set(DW/2,dy,0);hinge.add(glass);
+  box(0.02,0.16,0.03,plinthMat,DW-0.03,dy,0.02,hinge);
+  const np=tex(512,96,(g,w,h)=>{g.fillStyle='#0d0f11';g.fillRect(0,0,w,h);g.fillStyle='#fff';g.font='700 46px "Inter Tight",Inter,sans-serif';g.textBaseline='middle';g.textAlign='center';g.fillText(c.name,w/2,h/2+2)});
+  const npm=new THREE.Mesh(new THREE.PlaneGeometry(0.3,0.056),new THREE.MeshStandardMaterial({map:np,roughness:0.5}));npm.position.set(DW/2,0.1+DH-0.04,0.0115);hinge.add(npm);
+  const lv=new THREE.Mesh(new THREE.PlaneGeometry(0.4,0.05),louvMat);lv.position.set(DW/2,0.14,0.0115);hinge.add(lv);
+  hinges.push({h:hinge,open:false,a:0});
+}
+for(let i=0;i<NCAB;i++)buildCab(i);
+built=true;markHas();
+
+/* ---------- selection outline ---------- */
+const sel=new THREE.LineSegments(new THREE.EdgesGeometry(new THREE.BoxGeometry(0.032,0.258,0.02)),new THREE.LineBasicMaterial({color:0xe8251a}));
+sel.visible=false;scene.add(sel);
+
+/* ---------- camera moves ---------- */
+let anim=null;
+function fly(pos,tgt){anim={p0:camera.position.clone(),t0:controls.target.clone(),p1:pos,t1:tgt,k:0}}
+const V=(x,y,z)=>new THREE.Vector3(x,y,z);
+const views={vFront:[V(0,1.1,7.2),V(0,1.0,0)],vIso:[V(3.6,2.3,5.6),V(0,1.0,0)],vSide:[V(7,1.3,0.6),V(0,1.0,0)],vRear:[V(-2.8,1.8,-6),V(0,1.0,0)]};
+for(const id in views)$(id).onclick=()=>fly(...views[id]);
+
+function setDoorBtn(){const all=hinges.every(d=>d.open);const b=$('tDoor');b.setAttribute('aria-pressed',all);b.textContent=all?'도어 닫기':'도어 열기'}
+$('tDoor').onclick=()=>{const open=!hinges.every(d=>d.open);hinges.forEach(d=>d.open=open);setDoorBtn()};
+let panelsHidden=false;
+$('tPanel').onclick=e=>{panelsHidden=!panelsHidden;e.currentTarget.setAttribute('aria-pressed',panelsHidden);[...sidePanels,...backs].forEach(s=>s.visible=!panelsHidden)};
+
+function setCab(ci,move){
+  curCab=ci;CABS.forEach((_,i)=>$('tab'+i).setAttribute('aria-pressed',i===ci));drawMap();
+  if(sel.visible&&sel.userData.ci!==ci)sel.visible=false;
+  if(sel.visible)$(`c${sel.userData.ti}-${sel.userData.s}`)?.classList.add('on');
+  if(move){const x=CABS[ci].x;fly(V(x+0.6,1.3,2.9),V(x,1.0,0))}
+}
+$('tabs').addEventListener('click',e=>{const b=e.target.closest('button');if(b)setCab(+b.dataset.c,true)});
+
+/* ---------- details ---------- */
+function showDetail(info){
+  const cn=CABS[info.ci].name;
+  const prev=curSel&&keyOf(curSel.ci,curSel.ti,curSel.s);
+  curSel=info.kind==='card'?{ci:info.ci,ti:info.ti,s:info.s}:null;
+  if(!curSel||prev!==keyOf(info.ci,info.ti,info.s))hStatus('');
+  renderHist();
+  if(info.kind==='fan'){
+    $('dTitle').textContent=`${cn} · Fan Pair ${info.id}`;
+    $('dList').innerHTML=`<dt>구성</dt><dd>상부 팬 어셈블리 1개 = 2쌍 (Pair A·B, 팬 4개)</dd><dt>위치</dt><dd>캐비닛 상부</dd><dt>상대 쌍</dt><dd>Fan Pair ${info.id==='A'?'B':'A'}</dd><dt>역할</dt><dd>카드파일 강제 배기 (이중화)</dd>`;
+    return;
+  }
+  if(info.kind==='psu'){
+    $('dTitle').textContent=`${cn} · Power Supply ${info.id}`;
+    $('dList').innerHTML=`<dt>구성</dt><dd>이중화 (A / B 병렬 운전)</dd><dt>위치</dt><dd>캐비닛 하단</dd><dt>상대 모듈</dt><dd>Power Supply ${info.id==='A'?'B':'A'}</dd><dt>출력</dt><dd>+24 VDC → 카드파일 1~3단</dd>`;
+    return;
+  }
+  const t=TIERS[info.ti],ty=TYPES[info.type];
+  const partner=info.ti<2?`${TIERS[1-info.ti].name} ${info.s}번 슬롯`:'없음 (단독)';
+  $('dTitle').textContent=`${cn} · ${t.name} ${info.s}번 · ${info.type}`;
+  $('dList').innerHTML=`<dt>모듈</dt><dd>${ty.n}</dd><dt>채널</dt><dd>${ty.ch}</dd><dt>카드파일</dt><dd>${t.name} · ${t.role}</dd><dt>이중화 쌍</dt><dd>${partner}</dd>`;
+}
+function select(ci,ti,s,move){
+  if(ci!==curCab)setCab(ci,false);
+  document.querySelectorAll('.cell.on').forEach(c=>c.classList.remove('on'));
+  $(`c${ti}-${s}`).classList.add('on');
+  const c=cards[ci+'-'+ti+'-'+s];const p=c.g.getWorldPosition(new THREE.Vector3());
+  sel.position.set(p.x,p.y,FRONT);sel.visible=true;sel.userData={ci,ti,s};
+  showDetail(c.info);
+  if(move){hinges[ci].open=true;setDoorBtn();fly(V(p.x+0.25,p.y+0.08,1.15),V(p.x,p.y,0.2))}
+}
+$('map').addEventListener('click',e=>{const b=e.target.closest('.cell');if(b)select(curCab,+b.dataset.t,+b.dataset.s,true)});
+
+/* ---------- hover / click in 3D ---------- */
+const ray=new THREE.Raycaster(),mp=new THREE.Vector2(),tip=$('tip');
+let downAt=null;
+function hit(e){const r=renderer.domElement.getBoundingClientRect();mp.set((e.clientX-r.left)/r.width*2-1,-(e.clientY-r.top)/r.height*2+1);ray.setFromCamera(mp,camera);
+  return ray.intersectObjects(pick,false)[0]?.object.userData||null}
+renderer.domElement.addEventListener('pointermove',e=>{
+  if(e.pointerType!=='mouse')return;
+  const u=hit(e);const r=view.getBoundingClientRect();
+  if(!u){tip.style.display='none';renderer.domElement.style.cursor='';return}
+  renderer.domElement.style.cursor='pointer';
+  const cn=CABS[u.ci].name;
+  tip.innerHTML=u.kind==='fan'?`<b>${cn} · Fan Pair ${u.id}</b><br>상부 팬 어셈블리 (2쌍 중 1쌍)`:u.kind==='psu'?`<b>${cn} · Power Supply ${u.id}</b><br>이중화 전원 모듈`:`<b>${cn} · ${TIERS[u.ti].name} ${u.s}번 · ${u.type}</b><br>${TYPES[u.type].n} (${TYPES[u.type].ch})<br>${TIERS[u.ti].role}<br>정비이력 ${hist[keyOf(u.ci,u.ti,u.s)]?.length||0}건`;
+  tip.style.display='block';
+  tip.style.left=Math.min(e.clientX-r.left+14,r.width-250)+'px';tip.style.top=(e.clientY-r.top+14)+'px';
+});
+renderer.domElement.addEventListener('pointerleave',()=>tip.style.display='none');
+renderer.domElement.addEventListener('pointerdown',e=>downAt=[e.clientX,e.clientY]);
+renderer.domElement.addEventListener('pointerup',e=>{
+  if(!downAt||Math.hypot(e.clientX-downAt[0],e.clientY-downAt[1])>5)return;
+  const u=hit(e);if(!u)return;
+  if(u.kind==='card')select(u.ci,u.ti,u.s,false);
+  else{sel.visible=false;if(u.ci!==curCab)setCab(u.ci,false);document.querySelectorAll('.cell.on').forEach(c=>c.classList.remove('on'));showDetail(u)}
+});
+
+/* ---------- loop ---------- */
+function size(){const w=view.clientWidth,h=view.clientHeight;renderer.setSize(w,h,false);camera.aspect=w/h;camera.updateProjectionMatrix()}
+const ro=new ResizeObserver(size);ro.observe(view);size();
+const still=matchMedia('(prefers-reduced-motion: reduce)').matches;
+const clock=new THREE.Clock();
+renderer.setAnimationLoop(()=>{
+  const dt=Math.min(clock.getDelta(),0.05),t=clock.elapsedTime;
+  for(const d of hinges){const goal=d.open?-1.6:0;d.a+=(goal-d.a)*(still?1:Math.min(1,dt*5));d.h.rotation.y=d.a}
+  if(anim){anim.k=still?1:Math.min(1,anim.k+dt*1.4);const e=1-(1-anim.k)**3;camera.position.lerpVectors(anim.p0,anim.p1,e);controls.target.lerpVectors(anim.t0,anim.t1,e);if(anim.k>=1)anim=null}
+  if(!still)for(const r of rotors)r.g.rotation.z-=r.v*dt;
+  if(!still)for(const l of leds)l.m.material.emissiveIntensity=Math.sin(t*l.rate*6+l.ph)>0.6?0.4:1.6;
+  if(sel.visible)sel.material.color.setHSL(0.01,0.85,0.45+0.15*Math.sin(t*5));
+  controls.update();renderer.render(scene,camera);
+});
+}
+</script>
+<script type="module">const h=self.claude?.hot,$=i=>document.getElementById(i),v=e=>/checkbox|radio/.test(e.type)?e.checked:e.value,was={},t={},L=new Promise(r=>addEventListener('DOMContentLoaded',r)).then(()=>document.querySelectorAll('input,textarea,select').forEach(e=>{if(/^[cr]|-o/.test(e.type)||!/[^a-z](file|select-m.*|pass(wd|words?|code|phrase|port)?|pwd|[a-z]*(secret|token)|(api|private)[\W_]*keys?|cc(n.*)?|(credit|debit)?card(n.*)?|cv[vc]|security[\W_]*(code|num.*)|ssn|iban|pin(code)?|t?otp|(account|routing)[\W_]*n(um(ber)?|o)|one-time)[^a-z]/i.test(['',e.type,e.id,e.name,e.autocomplete,e.ariaLabel,e.placeholder,e.labels?.[0]?.textContent,''].join().replace(/[A-Z]+/g,c=>' '+c)))was[e.id]=v(e)}));let n=0;for(const x of['keydown','pointerdown'])addEventListener(x,e=>e.isTrusted&&(n=0),true);addEventListener('input',e=>{t[e.target.id]=1;h?.snapshot(()=>({_:Object.keys(t).filter(i=>i in was&&$(i)).map(i=>[i,was[i],v($(i))]),n:n+1}))},true);h?.ready(async d=>{await L;if((n=d.n|0)<9)d._?.forEach(([i,a,b])=>{const e=$(i),c=e&&v(e);if(e&&was[i]===a&&c!==b)if(b===!!b)e.click();else if(e.value=b,e.value!==b)e.value=c;else for(const x of['input','change'])e.dispatchEvent(new Event(x,{bubbles:true}))})})</script>
+</body>
+</html>

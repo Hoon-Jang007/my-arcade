@@ -1,0 +1,105 @@
+<!DOCTYPE html>
+<html lang="ko">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>Keanu의 작품 포트폴리오</title>
+<link rel="stylesheet" href="style.css">
+</head>
+<body>
+
+<!-- 공통 메뉴 -->
+<header class="nav">
+  <div class="wrap">
+    <a class="logo" href="#top">Keanu<span>.</span>portfolio</a>
+    <nav>
+      <ul>
+        <li><a href="#about">소개</a></li>
+        <li><a href="#works">작품</a></li>
+        <li><a href="#guestbook">방명록</a></li>
+        <li><a href="first-test/intro.html">자기소개</a></li>
+      </ul>
+    </nav>
+  </div>
+</header>
+
+<!-- 내 소개 -->
+<section class="hero" id="about">
+  <div class="wrap" id="top">
+    <div class="avatar">🌱</div>
+    <div>
+      <h1>안녕하세요, Keanu입니다.<br><em>AI와 함께</em> 만든 작품들을 모았어요.</h1>
+      <p>코드는 몰라도 괜찮다는 마음으로, AI로 일하는 방식을 바꾸는 중인 직장인입니다.
+        Claude Code와 함께 직접 만들어 본 웹 게임과 3D 작품을 이곳에 정리했어요.</p>
+      <div class="tags">
+        <span>⚙️ 업무 자동화</span>
+        <span>💬 AI 활용 & 프롬프트</span>
+        <span>📚 비개발자의 기록</span>
+      </div>
+    </div>
+  </div>
+</section>
+
+<!-- 작품 카드 -->
+<section id="works">
+  <div class="wrap">
+    <h2>작품</h2>
+    <p class="sub">카드를 눌러 바로 실행해 보세요. 3D 작품은 인터넷 연결이 필요합니다.</p>
+
+    <div class="grid">
+      <article class="card">
+        <div class="thumb brick"><span class="badge">2D 게임</span>🧱</div>
+        <div class="card-body">
+          <h3>벽돌깨기</h3>
+          <p>패들로 공을 튕겨 6줄 × 10개의 벽돌을 모두 깨는 고전 아케이드 게임. 벽돌을 깰수록 공이 빨라지고, 목숨은 5개예요.</p>
+          <div class="stack"><span>HTML</span><span>Canvas</span><span>JavaScript</span></div>
+          <a class="btn" href="my-arcade/game.html">플레이하기 →</a>
+        </div>
+      </article>
+
+      <article class="card">
+        <div class="thumb home"><span class="badge">3D 투어</span>🏠</div>
+        <div class="card-body">
+          <h3>우리 집 3D 투어</h3>
+          <p>거실·주방·안방·작은방·욕실까지, 우리 집을 3D 아파트 모형으로 만들어 마우스와 키보드로 걸어 다니며 둘러볼 수 있어요.</p>
+          <div class="stack"><span>Three.js</span><span>캔버스 텍스처</span><span>1인칭 시점</span></div>
+          <a class="btn" href="3D_RPG/home-3d.html">둘러보기 →</a>
+        </div>
+      </article>
+
+      <article class="card">
+        <div class="thumb drone"><span class="badge">3D 게임</span>🛸</div>
+        <div class="card-body">
+          <h3>Valley Drone</h3>
+          <p>산맥 사이 계곡을 드론으로 날며 링을 통과하는 비행 게임. 링은 점점 작아지고, 과녁을 맞히면 천둥번개와 함께 드론이 작아져요.</p>
+          <div class="stack"><span>Three.js</span><span>지형 생성</span><span>비행 조작</span></div>
+          <a class="btn" href="3D-Game/index.html">비행하기 →</a>
+        </div>
+      </article>
+    </div>
+  </div>
+</section>
+
+<!-- 방명록 -->
+<section id="guestbook">
+  <div class="wrap">
+    <h2>방명록</h2>
+    <p class="sub">작품을 둘러본 소감을 남겨 주세요 ✍️</p>
+
+    <div class="gb-box">
+      <form id="gbForm">
+        <input id="gbName" type="text" placeholder="닉네임" maxlength="20" required>
+        <textarea id="gbMsg" placeholder="소감을 적어 주세요" maxlength="300" required></textarea>
+        <button class="btn" type="submit">남기기</button>
+      </form>
+      <p class="hint">방명록은 이 브라우저에 저장됩니다. (Ctrl+Enter로도 남길 수 있어요)</p>
+      <ul class="entries" id="gbList"></ul>
+    </div>
+  </div>
+</section>
+
+<footer>© 2026 Keanu · Claude Code와 함께 배우는 중</footer>
+
+<script src="script.js" defer></script>
+</body>
+</html>

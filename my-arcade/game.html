@@ -1,0 +1,463 @@
+<!DOCTYPE html>
+<html lang="ko">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>벽돌깨기</title>
+<style>
+  * { box-sizing: border-box; margin: 0; padding: 0; }
+  html, body {
+    min-height: 100%;
+    background: #0b1330;
+    color: #f3e9ff;
+    font-family: "Segoe UI", "Malgun Gothic", sans-serif;
+  }
+  body {
+    min-height: 100vh;
+    padding: 16px 0;
+    display: flex;
+    flex-direction: column;
+    align-items: center;
+    justify-content: center;
+    gap: 14px;
+  }
+  h1 { font-size: 28px; letter-spacing: 2px; color: #ffd83d; }
+  .board {
+    display: flex;
+    flex-direction: column;
+    align-items: center;
+  }
+  .hud {
+    position: static;
+    width: 640px;
+    max-width: 96vw;
+    display: flex;
+    justify-content: space-between;
+    align-items: center;
+    padding: 0 6px 8px;
+    font-size: 18px;
+    font-weight: 600;
+  }
+  .lives { color: #ff8a8a; }
+  canvas {
+    display: block;
+    background: #070d24;
+    border: 3px solid #23346b;
+    border-radius: 8px;
+    box-shadow: 0 10px 40px rgba(0,0,0,0.5);
+    max-width: 96vw;
+    cursor: none;
+  }
+  button {
+    font: inherit;
+    font-size: 16px;
+    font-weight: 700;
+    padding: 10px 26px;
+    border: none;
+    border-radius: 8px;
+    background: #ffd83d;
+    color: #2a0a3d;
+    cursor: pointer;
+    transition: transform .1s, background .2s;
+  }
+  button:hover { background: #ffe673; }
+  button:active { transform: scale(0.96); }
+  .help { font-size: 13px; color: #b9a2cc; }
+</style>
+</head>
+<body>
+  <h1>벽돌깨기</h1>
+  <div class="board">
+    <div class="hud">
+      <span>점수: <span id="score">0</span></span>
+      <span class="lives">목숨: <span id="lives">❤❤❤❤❤</span></span>
+    </div>
+    <canvas id="game" width="640" height="480"></canvas>
+  </div>
+  <button id="restart">다시 하기</button>
+  <p class="help">← → 방향키 또는 마우스로 패들 이동 · 클릭/스페이스바로 공 발사 · 게임 중 스페이스바로 일시정지/재개</p>
+
+<script>
+const canvas = document.getElementById('game');
+const ctx = canvas.getContext('2d');
+const W = canvas.width, H = canvas.height;
+const scoreEl = document.getElementById('score');
+const livesEl = document.getElementById('lives');
+
+// ----- 설정 -----
+const ROWS = 6, COLS = 10;
+const BRICK_W = 58, BRICK_H = 22, BRICK_GAP = 4;
+const BRICK_TOP = 50;
+const BRICK_LEFT = (W - (COLS * BRICK_W + (COLS - 1) * BRICK_GAP)) / 2;
+const PADDLE_W = 100, PADDLE_H = 14, PADDLE_SPEED = 8;
+const BALL_R = 8, BALL_SPEED = 5;
+const MAX_LIVES = 5;
+
+let paddle, ball, bricks, score, lives, state; // state: ready | playing | paused | over | win
+let particles = [];
+let freshGame = true; // 새 게임의 첫 발사인지 (PC 부팅 Beep용)
+const keys = { left: false, right: false };
+
+// ----- 8비트 사운드 (Web Audio 사각파/삼각파) -----
+let audioCtx = null;
+function ensureAudio() {
+  if (!audioCtx) audioCtx = new (window.AudioContext || window.webkitAudioContext)();
+  if (audioCtx.state === 'suspended') audioCtx.resume();
+}
+function tone(freq, dur, { type = 'square', vol = 0.12, slide = null, delay = 0 } = {}) {
+  if (!audioCtx) return;
+  const t = audioCtx.currentTime + delay;
+  const osc = audioCtx.createOscillator();
+  const gain = audioCtx.createGain();
+  osc.type = type;
+  osc.frequency.setValueAtTime(freq, t);
+  if (slide) osc.frequency.exponentialRampToValueAtTime(slide, t + dur);
+  gain.gain.setValueAtTime(vol, t);
+  gain.gain.exponentialRampToValueAtTime(0.001, t + dur);
+  osc.connect(gain).connect(audioCtx.destination);
+  osc.start(t);
+  osc.stop(t + dur + 0.02);
+}
+// PC 스피커 Beep 흉내: 고정 볼륨 사각파, 페이드 없이 뚝 끊김
+function pcBeep(freq = 1000, dur = 0.18, delay = 0) {
+  if (!audioCtx) return;
+  const t = audioCtx.currentTime + delay;
+  const osc = audioCtx.createOscillator();
+  const gain = audioCtx.createGain();
+  const filter = audioCtx.createBiquadFilter(); // 작은 스피커의 좁은 음역 느낌
+  osc.type = 'square';
+  osc.frequency.setValueAtTime(freq, t);
+  filter.type = 'bandpass';
+  filter.frequency.value = 1800;
+  filter.Q.value = 0.7;
+  gain.gain.setValueAtTime(0.15, t);
+  gain.gain.setValueAtTime(0, t + dur);
+  osc.connect(filter).connect(gain).connect(audioCtx.destination);
+  osc.start(t);
+  osc.stop(t + dur + 0.01);
+}
+function melody(notes, step, opts) {
+  notes.forEach((f, i) => tone(f, step * 0.9, { ...opts, delay: i * step }));
+}
+const sfx = {
+  launch: () => tone(330, 0.15, { slide: 880 }),
+  boot:   () => pcBeep(1000, 0.2),                                   // 부팅 "삑"
+  error:  () => [0, 0.3, 0.6].forEach(d => pcBeep(880, 0.2, d)),     // 에러 "삑-삑-삑"
+  paddle: () => tone(260, 0.08, { vol: 0.14 }),
+  wall:   () => tone(520, 0.04, { vol: 0.08 }),
+  brick:  () => melody([988, 1319], 0.05, { vol: 0.1 }),
+  lose:   () => tone(440, 0.45, { slide: 80, type: 'triangle', vol: 0.2 }),
+  pause:  () => melody([660, 440], 0.07, { vol: 0.1 }),
+  resume: () => melody([440, 660], 0.07, { vol: 0.1 }),
+  over:   () => melody([392, 330, 262, 196], 0.18, { type: 'triangle', vol: 0.2 }),
+  win:    () => melody([523, 659, 784, 1047, 784, 1047], 0.11, { vol: 0.12 }),
+};
+
+// 네온 파스텔 4색 (줄마다 순서대로)
+const NEON_PASTELS = [
+  [255, 130, 210], // 네온 핑크
+  [120, 245, 200], // 네온 민트
+  [130, 200, 255], // 네온 스카이
+  [200, 150, 255], // 네온 라벤더
+];
+function brickColor(row) {
+  return NEON_PASTELS[row % NEON_PASTELS.length];
+}
+
+// 벽돌이 깨질 때 조각 생성
+function spawnParticles(b) {
+  const [r, g, bl] = b.color;
+  for (let i = 0; i < 14; i++) {
+    const a = Math.random() * Math.PI * 2;
+    const sp = Math.random() * 3 + 1;
+    particles.push({
+      x: b.x + Math.random() * BRICK_W,
+      y: b.y + Math.random() * BRICK_H,
+      dx: Math.cos(a) * sp,
+      dy: Math.sin(a) * sp - 1.5,
+      size: Math.random() * 4 + 2,
+      life: 1,
+      color: `${r},${g},${bl}`
+    });
+  }
+}
+function updateParticles() {
+  for (const p of particles) {
+    p.x += p.dx;
+    p.y += p.dy;
+    p.dy += 0.15; // 중력
+    p.life -= 0.025;
+  }
+  particles = particles.filter(p => p.life > 0 && p.y < H + 10);
+}
+function drawParticles() {
+  for (const p of particles) {
+    ctx.fillStyle = `rgba(${p.color},${p.life})`;
+    ctx.fillRect(p.x, p.y, p.size, p.size);
+  }
+}
+
+// 벽돌 표면 얼룩(질감) 점을 미리 생성
+function makeSpeckles() {
+  const s = [];
+  for (let i = 0; i < 10; i++) {
+    s.push({
+      x: Math.random() * (BRICK_W - 4) + 2,
+      y: Math.random() * (BRICK_H - 4) + 2,
+      r: Math.random() * 1.6 + 0.5,
+      dark: Math.random() < 0.6
+    });
+  }
+  return s;
+}
+
+function init() {
+  paddle = { x: (W - PADDLE_W) / 2, y: H - 36 };
+  bricks = [];
+  for (let r = 0; r < ROWS; r++) {
+    for (let c = 0; c < COLS; c++) {
+      // 실제 벽처럼 줄마다 살짝 엇갈리게 배치
+      const offset = (r % 2) ? BRICK_W / 4 : -BRICK_W / 4;
+      const x = BRICK_LEFT + c * (BRICK_W + BRICK_GAP) + offset * 0.4;
+      bricks.push({
+        x, y: BRICK_TOP + r * (BRICK_H + BRICK_GAP),
+        alive: true,
+        color: brickColor(r),
+        speckles: makeSpeckles(),
+        points: (ROWS - r) * 10
+      });
+    }
+  }
+  particles = [];
+  freshGame = true;
+  score = 0;
+  lives = MAX_LIVES;
+  resetBall();
+  updateHud();
+}
+
+function resetBall() {
+  ball = { x: paddle.x + PADDLE_W / 2, y: paddle.y - BALL_R - 1, dx: 0, dy: 0 };
+  state = 'ready';
+}
+
+function launch() {
+  if (state !== 'ready') return;
+  const angle = (Math.random() * 60 - 30) * Math.PI / 180;
+  ball.dx = BALL_SPEED * Math.sin(angle);
+  ball.dy = -BALL_SPEED * Math.cos(angle);
+  state = 'playing';
+  if (freshGame) { sfx.boot(); freshGame = false; }
+  else sfx.launch();
+}
+
+function togglePause() {
+  if (state === 'playing') { state = 'paused'; sfx.pause(); }
+  else if (state === 'paused') { state = 'playing'; sfx.resume(); }
+}
+
+function updateHud() {
+  scoreEl.textContent = score;
+  livesEl.textContent = lives > 0 ? '❤'.repeat(lives) : '-';
+}
+
+// ----- 입력 -----
+document.addEventListener('keydown', e => {
+  if (e.key === 'ArrowLeft') { keys.left = true; e.preventDefault(); }
+  if (e.key === 'ArrowRight') { keys.right = true; e.preventDefault(); }
+  if (e.key === ' ' || e.code === 'Space') {
+    e.preventDefault();
+    if (e.repeat) return;
+    ensureAudio();
+    if (state === 'over' || state === 'win') init();
+    else if (state === 'ready') launch();
+    else togglePause();
+  }
+});
+document.addEventListener('keyup', e => {
+  if (e.key === 'ArrowLeft') keys.left = false;
+  if (e.key === 'ArrowRight') keys.right = false;
+});
+canvas.addEventListener('mousemove', e => {
+  const rect = canvas.getBoundingClientRect();
+  const mx = (e.clientX - rect.left) * (W / rect.width);
+  paddle.x = Math.max(0, Math.min(W - PADDLE_W, mx - PADDLE_W / 2));
+});
+canvas.addEventListener('click', () => {
+  ensureAudio();
+  if (state === 'over' || state === 'win') init(); else launch();
+});
+document.getElementById('restart').addEventListener('click', e => {
+  ensureAudio();
+  e.currentTarget.blur(); // 스페이스바가 버튼을 다시 누르지 않도록
+  init();
+});
+
+// ----- 업데이트 -----
+function update() {
+  if (state === 'paused') return; // 일시정지 중엔 모두 멈춤
+  updateParticles();
+  if (keys.left) paddle.x -= PADDLE_SPEED;
+  if (keys.right) paddle.x += PADDLE_SPEED;
+  paddle.x = Math.max(0, Math.min(W - PADDLE_W, paddle.x));
+
+  if (state === 'ready') {
+    ball.x = paddle.x + PADDLE_W / 2;
+    ball.y = paddle.y - BALL_R - 1;
+    return;
+  }
+  if (state !== 'playing') return;
+
+  ball.x += ball.dx;
+  ball.y += ball.dy;
+
+  // 벽 충돌
+  if (ball.x - BALL_R < 0) { ball.x = BALL_R; ball.dx = Math.abs(ball.dx); sfx.wall(); }
+  if (ball.x + BALL_R > W) { ball.x = W - BALL_R; ball.dx = -Math.abs(ball.dx); sfx.wall(); }
+  if (ball.y - BALL_R < 0) { ball.y = BALL_R; ball.dy = Math.abs(ball.dy); sfx.wall(); }
+
+  // 패들 충돌: 맞은 위치에 따라 반사 각도 변경
+  if (ball.dy > 0 &&
+      ball.y + BALL_R >= paddle.y && ball.y + BALL_R <= paddle.y + PADDLE_H + 6 &&
+      ball.x >= paddle.x - BALL_R && ball.x <= paddle.x + PADDLE_W + BALL_R) {
+    const hit = (ball.x - (paddle.x + PADDLE_W / 2)) / (PADDLE_W / 2); // -1 ~ 1
+    const angle = Math.max(-1, Math.min(1, hit)) * 60 * Math.PI / 180;
+    const speed = Math.hypot(ball.dx, ball.dy);
+    ball.dx = speed * Math.sin(angle);
+    ball.dy = -speed * Math.cos(angle);
+    ball.y = paddle.y - BALL_R;
+    sfx.paddle();
+  }
+
+  // 벽돌 충돌
+  for (const b of bricks) {
+    if (!b.alive) continue;
+    const cx = Math.max(b.x, Math.min(ball.x, b.x + BRICK_W));
+    const cy = Math.max(b.y, Math.min(ball.y, b.y + BRICK_H));
+    const ddx = ball.x - cx, ddy = ball.y - cy;
+    if (ddx * ddx + ddy * ddy <= BALL_R * BALL_R) {
+      b.alive = false;
+      spawnParticles(b);
+      sfx.brick();
+      score += b.points;
+      updateHud();
+      // 겹친 정도가 작은 축으로 튕김
+      const overlapX = Math.min(ball.x + BALL_R - b.x, b.x + BRICK_W - (ball.x - BALL_R));
+      const overlapY = Math.min(ball.y + BALL_R - b.y, b.y + BRICK_H - (ball.y - BALL_R));
+      if (overlapX < overlapY) ball.dx = -ball.dx; else ball.dy = -ball.dy;
+      // 조금씩 빨라짐
+      ball.dx *= 1.01; ball.dy *= 1.01;
+      break;
+    }
+  }
+
+  if (bricks.every(b => !b.alive)) { state = 'win'; sfx.win(); return; }
+
+  // 바닥으로 떨어짐
+  if (ball.y - BALL_R > H) {
+    lives--;
+    updateHud();
+    if (lives <= 0) { state = 'over'; sfx.error(); setTimeout(sfx.over, 900); }
+    else { resetBall(); sfx.lose(); }
+  }
+}
+
+// ----- 그리기 -----
+function drawBrick(b) {
+  const [r, g, bl] = b.color;
+  const grad = ctx.createLinearGradient(b.x, b.y, b.x, b.y + BRICK_H);
+  grad.addColorStop(0, `rgb(${r + 25},${g + 15},${bl + 10})`);
+  grad.addColorStop(1, `rgb(${r - 30},${g - 15},${bl - 10})`);
+  ctx.fillStyle = grad;
+  ctx.fillRect(b.x, b.y, BRICK_W, BRICK_H);
+
+  // 표면 얼룩
+  for (const s of b.speckles) {
+    ctx.fillStyle = s.dark ? 'rgba(20,20,60,0.18)' : 'rgba(255,255,255,0.35)';
+    ctx.beginPath();
+    ctx.arc(b.x + s.x, b.y + s.y, s.r, 0, Math.PI * 2);
+    ctx.fill();
+  }
+
+  // 위·왼쪽 하이라이트, 아래·오른쪽 그림자
+  ctx.fillStyle = 'rgba(255,255,255,0.45)';
+  ctx.fillRect(b.x, b.y, BRICK_W, 2);
+  ctx.fillRect(b.x, b.y, 2, BRICK_H);
+  ctx.fillStyle = 'rgba(10,15,50,0.35)';
+  ctx.fillRect(b.x, b.y + BRICK_H - 2, BRICK_W, 2);
+  ctx.fillRect(b.x + BRICK_W - 2, b.y, 2, BRICK_H);
+}
+
+function drawMortar() {
+  // 벽돌 사이의 시멘트(줄눈) 느낌
+  const top = BRICK_TOP - BRICK_GAP;
+  const height = ROWS * (BRICK_H + BRICK_GAP) + BRICK_GAP;
+  ctx.fillStyle = 'rgba(120,110,105,0.18)';
+  ctx.fillRect(0, top, W, height);
+}
+
+function drawPaddle() {
+  const grad = ctx.createLinearGradient(0, paddle.y, 0, paddle.y + PADDLE_H);
+  grad.addColorStop(0, '#fff07a');
+  grad.addColorStop(1, '#f2c500');
+  ctx.fillStyle = grad;
+  ctx.beginPath();
+  ctx.roundRect(paddle.x, paddle.y, PADDLE_W, PADDLE_H, 7);
+  ctx.fill();
+}
+
+function drawBall() {
+  ctx.shadowColor = 'rgba(255,255,255,0.8)';
+  ctx.shadowBlur = 10;
+  ctx.fillStyle = '#ffffff';
+  ctx.beginPath();
+  ctx.arc(ball.x, ball.y, BALL_R, 0, Math.PI * 2);
+  ctx.fill();
+  ctx.shadowBlur = 0;
+}
+
+function drawMessage(title, sub) {
+  ctx.fillStyle = 'rgba(5,10,35,0.78)';
+  ctx.fillRect(0, H / 2 - 60, W, 120);
+  ctx.textAlign = 'center';
+  ctx.fillStyle = '#ffd83d';
+  ctx.font = 'bold 36px "Segoe UI", "Malgun Gothic", sans-serif';
+  ctx.fillText(title, W / 2, H / 2 - 5);
+  ctx.fillStyle = '#e8dcf5';
+  ctx.font = '16px "Segoe UI", "Malgun Gothic", sans-serif';
+  ctx.fillText(sub, W / 2, H / 2 + 30);
+}
+
+function draw() {
+  ctx.clearRect(0, 0, W, H);
+  drawMortar();
+  bricks.forEach(b => b.alive && drawBrick(b));
+  drawParticles();
+  drawPaddle();
+  drawBall();
+
+  if (state === 'ready') {
+    ctx.textAlign = 'center';
+    ctx.fillStyle = '#e8dcf5';
+    ctx.font = '16px "Segoe UI", "Malgun Gothic", sans-serif';
+    ctx.fillText('스페이스바 또는 클릭으로 발사!', W / 2, H - 70);
+  } else if (state === 'paused') {
+    drawMessage('일시정지', '스페이스바를 누르면 재개합니다');
+  } else if (state === 'over') {
+    drawMessage('GAME OVER', `최종 점수 ${score}점 · 다시 하기를 눌러주세요`);
+  } else if (state === 'win') {
+    drawMessage('클리어! 🎉', `최종 점수 ${score}점 · 다시 하기를 눌러주세요`);
+  }
+}
+
+function loop() {
+  update();
+  draw();
+  requestAnimationFrame(loop);
+}
+
+init();
+loop();
+</script>
+</body>
+</html>

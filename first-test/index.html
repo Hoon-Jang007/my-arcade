@@ -1,0 +1,51 @@
+<!DOCTYPE html>
+<html lang="ko">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>안녕하세요, 클로드코드!</title>
+  <style>
+    html, body {
+      margin: 0;
+      height: 100%;
+    }
+    body {
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      background-color: #d6f0ff;
+      font-family: "Malgun Gothic", "Apple SD Gothic Neo", sans-serif;
+    }
+    h1 {
+      margin: 0;
+      padding: 0 1rem;
+      text-align: center;
+      font-size: clamp(2.5rem, 8vw, 6rem);
+      color: #333;
+    }
+    main {
+      text-align: center;
+    }
+    #clock {
+      margin: 1.5rem 0 0;
+      font-size: clamp(1.5rem, 4vw, 3rem);
+      color: #666;
+      font-variant-numeric: tabular-nums;
+    }
+  </style>
+</head>
+<body>
+  <main>
+    <h1>안녕하세요, 클로드코드!</h1>
+    <p id="clock"></p>
+  </main>
+  <script>
+    const clock = document.getElementById("clock");
+    function updateClock() {
+      clock.textContent = new Date().toLocaleTimeString("ko-KR");
+    }
+    updateClock();
+    setInterval(updateClock, 1000);
+  </script>
+</body>
+</html>

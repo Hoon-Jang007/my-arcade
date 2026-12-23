@@ -1,0 +1,3 @@
+# HPM 로컬 서버 의존성과 정비이력 데이터(DB·엑셀)는 저장소에서 제외
+HPM/node_modules/
+HPM/data/
