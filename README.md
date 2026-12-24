@@ -18,7 +18,7 @@
 | 클라우드 가계부 | 웹 앱 | [`my-budget/`](https://hoon-jang007.github.io/my-arcade/my-budget/) | 수입·지출을 Supabase 클라우드 DB에 저장하는 휴대폰용 가계부 (체험판) |
 | 나의 가계부 (SQLite) | 웹 앱 | [`my-budget-local/`](https://hoon-jang007.github.io/my-arcade/my-budget-local/) | 내 PC의 SQLite 파일에 저장하는 개인 가계부. 온라인 체험판은 브라우저에 저장 |
 | HPM 캐비닛 IO 구성 3D | 업무 도구 | [`HPM/index.html`](HPM/index.html) | IO 캐비닛 5면, IOP 슬롯 225개를 3D로 보고 슬롯별 정비이력을 기록 |
-| 토마토마켓 | 웹 서비스 | [사이트 열기](https://tomato-market-woad.vercel.app) | 이메일 회원가입·로그인, 상품 등록·수정·삭제를 갖춘 동네 중고거래 서비스 |
+| 토마토마켓 | 웹 서비스 | [사이트 열기](https://tomato-market-woad.vercel.app) | 이메일 회원가입·로그인, 상품 등록·수정·삭제, 토스페이먼츠 테스트 결제를 갖춘 동네 중고거래 서비스 |
 
 ### 벽돌깨기
 
@@ -81,6 +81,8 @@ node server.js   # 또는 start.bat → http://localhost:8080
 - 이메일·비밀번호로 가입하고 로그인하면 내 상품에만 수정·삭제 버튼이 보입니다. 판매자 이름은 계정 이메일로 자동 입력됩니다.
 - Supabase RLS로 조회는 누구나, 등록은 로그인한 사람만, 수정·삭제는 본인 상품만 가능하게 데이터베이스를 잠갔습니다.
 - 토스페이먼츠 테스트 결제: 상품 상세의 구매하기 → 주문서형 결제위젯 → 서버에서 주문 금액 검증 후 결제 승인(confirm) → 주문 번호·상품명·금액 완료 화면. 결제 금액은 DB가 상품 가격으로 정해 위조할 수 없습니다. 테스트 결제라 실제로 돈이 빠져나가지 않습니다.
+- 결제가 완료되면 같은 DB 트랜잭션에서 상품이 판매완료로 바뀌어 다시 팔리지 않습니다. 두 사람이 동시에 결제하거나 그사이 상품이 팔렸으면 승인된 결제를 토스 취소 API로 바로 취소합니다. 끝나지 않은 결제대기 주문은 하루가 지나면 자동으로 지워집니다(pg_cron).
+- 크롬으로 26개 항목(둘러보기·회원·상품·결제·휴대폰 화면)을 테스트해 찾은 문제를 고치고, 실제 사이트에서 결제를 끝까지 다시 확인했습니다.
 - GitHub `main`에 푸시하면 Vercel에 자동으로 배포됩니다. 실제 서비스라 가입할 때 평소 쓰는 비밀번호는 넣지 마세요.
 - 기술: Next.js 16, Supabase(인증·DB·RLS), 토스페이먼츠 결제위젯 v2, Tailwind CSS, Vercel · 사이트: https://tomato-market-woad.vercel.app
 
