@@ -18,6 +18,7 @@
 | 클라우드 가계부 | 웹 앱 | [`my-budget/`](https://hoon-jang007.github.io/my-arcade/my-budget/) | 수입·지출을 Supabase 클라우드 DB에 저장하는 휴대폰용 가계부 (체험판) |
 | 나의 가계부 (SQLite) | 웹 앱 | [`my-budget-local/`](https://hoon-jang007.github.io/my-arcade/my-budget-local/) | 내 PC의 SQLite 파일에 저장하는 개인 가계부. 온라인 체험판은 브라우저에 저장 |
 | HPM 캐비닛 IO 구성 3D | 업무 도구 | [`HPM/index.html`](HPM/index.html) | IO 캐비닛 5면, IOP 슬롯 225개를 3D로 보고 슬롯별 정비이력을 기록 |
+| 토마토마켓 | 웹 서비스 | [사이트 열기](https://tomato-market-woad.vercel.app) | 이메일 회원가입·로그인, 상품 등록·수정·삭제를 갖춘 동네 중고거래 서비스 |
 
 ### 벽돌깨기
 
@@ -74,6 +75,14 @@ node server.js   # 또는 start.bat → http://localhost:8080
 
 서버 없이 열면 정비이력은 그 브라우저에만 저장됩니다.
 
+### 토마토마켓
+
+- 동네 기반 중고거래 웹 서비스. 상품 목록(사진·가격·판매 상태·등록 시간), 상세, 등록·수정·삭제를 할 수 있습니다.
+- 이메일·비밀번호로 가입하고 로그인하면 내 상품에만 수정·삭제 버튼이 보입니다. 판매자 이름은 계정 이메일로 자동 입력됩니다.
+- Supabase RLS로 조회는 누구나, 등록은 로그인한 사람만, 수정·삭제는 본인 상품만 가능하게 데이터베이스를 잠갔습니다.
+- GitHub `main`에 푸시하면 Vercel에 자동으로 배포됩니다. 실제 서비스라 가입할 때 평소 쓰는 비밀번호는 넣지 마세요.
+- 기술: Next.js 16, Supabase(인증·DB·RLS), Tailwind CSS, Vercel · 사이트: https://tomato-market-woad.vercel.app
+
 ## 실행 방법
 
 1. 저장소를 내려받거나 `git clone https://github.com/Hoon-Jang007/my-arcade.git`
@@ -93,6 +102,7 @@ my-budget/                         클라우드 가계부 (빌드된 사이트)
 my-budget-supabase/                클라우드 가계부 소스 코드 (Next.js)
 my-budget-local/                   나의 가계부 온라인 체험판 (빌드된 사이트)
 my-budget-sqlite/                  나의 가계부 소스 코드 (Next.js + SQLite)
+tomato-market/                     토마토마켓 카드 이미지 (사이트는 Vercel에서 실행)
 first-test/                        자기소개 페이지와 첫 실습 페이지
 ```
 

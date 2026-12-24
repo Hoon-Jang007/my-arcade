@@ -88,6 +88,7 @@ section .sub { color: var(--muted); margin-bottom: 26px; }
 .card:has(.brick) { --glow: #ff9a3c; }
 .card:has(.home)  { --glow: #59c8ff; }
 .card:has(.drone) { --glow: var(--lime); }
+.card:has(.tomato) { --glow: #ff5a4a; }
 .card:hover { transform: translateY(-4px); border-color: var(--glow); box-shadow: 0 0 14px var(--glow), 0 0 40px color-mix(in srgb, var(--glow) 35%, transparent); }
 .thumb { aspect-ratio: 16 / 10; display: grid; place-items: center; position: relative; font-size: 64px; }
 .thumb.brick { background: radial-gradient(circle at 50% 60%, rgba(255, 154, 60, .45), #1a1020 70%); }
@@ -96,6 +97,8 @@ section .sub { color: var(--muted); margin-bottom: 26px; }
 .thumb.ledger { background: radial-gradient(circle at 50% 60%, rgba(240, 200, 90, .45), #1f1a0f 70%); }
 .thumb.hpm   { background: radial-gradient(circle at 50% 60%, rgba(70, 120, 230, .5), #0f1424 70%); }
 .thumb.drone { background: #0f1a18 url("3D-Game/thumb.jpg") center / cover no-repeat; }
+.thumb.tomato { background: radial-gradient(circle at 50% 60%, rgba(255, 90, 74, .45), #20100f 70%); }
+.thumb.tomato img { height: 78%; width: auto; filter: drop-shadow(0 6px 14px rgba(0, 0, 0, .35)); }
 .thumb .badge {
   position: absolute; top: 12px; left: 12px; font-family: "Space Grotesk", sans-serif;
   font-size: .72rem; font-weight: 700; padding: 3px 10px; border-radius: 999px;

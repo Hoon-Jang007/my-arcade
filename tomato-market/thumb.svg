@@ -1,0 +1,53 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 200 200" role="img" aria-label="웃는 얼굴의 귀여운 토마토">
+  <defs>
+    <radialGradient id="body" cx="36%" cy="34%" r="72%">
+      <stop offset="0" stop-color="#ff8474"/>
+      <stop offset=".5" stop-color="#f43e33"/>
+      <stop offset="1" stop-color="#c41d1d"/>
+    </radialGradient>
+    <linearGradient id="leaf" x1="0" y1="0" x2="0" y2="1">
+      <stop offset="0" stop-color="#8ee05f"/>
+      <stop offset="1" stop-color="#3d9e48"/>
+    </linearGradient>
+  </defs>
+
+  <!-- 바닥 그림자 -->
+  <ellipse cx="100" cy="188" rx="56" ry="7" fill="#000" opacity=".28"/>
+
+  <!-- 몸통 -->
+  <path d="M100 46 C152 40 184 74 184 116 C184 158 148 184 100 184 C52 184 16 158 16 116 C16 74 48 40 100 46 Z" fill="url(#body)"/>
+  <path d="M68 54 C58 86 60 148 74 180" stroke="#b81a1a" stroke-width="3" fill="none" opacity=".3" stroke-linecap="round"/>
+  <path d="M132 54 C142 86 140 148 126 180" stroke="#b81a1a" stroke-width="3" fill="none" opacity=".3" stroke-linecap="round"/>
+
+  <!-- 반짝이 -->
+  <ellipse cx="58" cy="86" rx="15" ry="9" fill="#fff" opacity=".55" transform="rotate(-35 58 86)"/>
+  <circle cx="80" cy="68" r="4" fill="#fff" opacity=".6"/>
+
+  <!-- 꼭지 잎 -->
+  <g fill="url(#leaf)" stroke="#2e8a3c" stroke-width="2">
+    <ellipse cx="119" cy="54" rx="18" ry="6.5" transform="rotate(175 100 54)"/>
+    <ellipse cx="119" cy="54" rx="17" ry="6.5" transform="rotate(215 100 54)"/>
+    <ellipse cx="119" cy="54" rx="17" ry="6.5" transform="rotate(325 100 54)"/>
+    <ellipse cx="119" cy="54" rx="18" ry="6.5" transform="rotate(5 100 54)"/>
+    <ellipse cx="116" cy="54" rx="14" ry="6" transform="rotate(62 100 54)"/>
+    <ellipse cx="116" cy="54" rx="14" ry="6" transform="rotate(118 100 54)"/>
+  </g>
+  <circle cx="100" cy="54" r="7" fill="#4aab4f"/>
+  <path d="M100 52 C100 40 104 30 113 23" stroke="#3a8f3f" stroke-width="6" fill="none" stroke-linecap="round"/>
+
+  <!-- 눈 -->
+  <ellipse cx="73" cy="114" rx="9.5" ry="12.5" fill="#3a201e"/>
+  <ellipse cx="127" cy="114" rx="9.5" ry="12.5" fill="#3a201e"/>
+  <circle cx="76.5" cy="108.5" r="3.8" fill="#fff"/>
+  <circle cx="130.5" cy="108.5" r="3.8" fill="#fff"/>
+  <circle cx="70.5" cy="119" r="1.7" fill="#fff" opacity=".85"/>
+  <circle cx="124.5" cy="119" r="1.7" fill="#fff" opacity=".85"/>
+
+  <!-- 볼터치 -->
+  <ellipse cx="53" cy="135" rx="12" ry="7" fill="#ffa3ab" opacity=".8"/>
+  <ellipse cx="147" cy="135" rx="12" ry="7" fill="#ffa3ab" opacity=".8"/>
+
+  <!-- 웃는 입 -->
+  <path d="M85 132 Q100 156 115 132 Q100 140 85 132 Z" fill="#6e1818"/>
+  <path d="M92 142 Q100 150 108 142 Q100 145 92 142 Z" fill="#ff7f86"/>
+</svg>
