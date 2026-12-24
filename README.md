@@ -80,8 +80,9 @@ node server.js   # 또는 start.bat → http://localhost:8080
 - 동네 기반 중고거래 웹 서비스. 상품 목록(사진·가격·판매 상태·등록 시간), 상세, 등록·수정·삭제를 할 수 있습니다.
 - 이메일·비밀번호로 가입하고 로그인하면 내 상품에만 수정·삭제 버튼이 보입니다. 판매자 이름은 계정 이메일로 자동 입력됩니다.
 - Supabase RLS로 조회는 누구나, 등록은 로그인한 사람만, 수정·삭제는 본인 상품만 가능하게 데이터베이스를 잠갔습니다.
+- 개발 중: 토스페이먼츠 테스트 결제. 상품 상세의 구매하기 → 주문서형 결제위젯 → 서버에서 주문 금액 검증 후 결제 승인(confirm) → 주문 번호·상품명·금액 완료 화면. 결제 금액은 DB가 상품 가격으로 정해 위조할 수 없습니다. (`feature/toss-payments` 브랜치, 사이트에는 아직 미반영)
 - GitHub `main`에 푸시하면 Vercel에 자동으로 배포됩니다. 실제 서비스라 가입할 때 평소 쓰는 비밀번호는 넣지 마세요.
-- 기술: Next.js 16, Supabase(인증·DB·RLS), Tailwind CSS, Vercel · 사이트: https://tomato-market-woad.vercel.app
+- 기술: Next.js 16, Supabase(인증·DB·RLS), 토스페이먼츠 결제위젯 v2, Tailwind CSS, Vercel · 사이트: https://tomato-market-woad.vercel.app
 
 ## 실행 방법
 
